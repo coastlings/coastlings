@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#14101a" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Coastlings" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./icon-180.png" />
+    <meta name="color-scheme" content="dark" />
+    <title>Coastlings</title>
+    <link rel="icon" type="image/png" href="./icon-192.png" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main>
+      <canvas
+        id="stage"
+        width="320"
+        height="180"
+        role="img"
+        aria-label="Pixelszene mit den Figuren der Agenten"
+      ></canvas>
+      <form id="controls" aria-label="Ansicht">
+        <label>
+          <span>Schauplatz</span>
+          <select id="scene"></select>
+        </label>
+        <label>
+          <span>Tageszeit</span>
+          <select id="daytime">
+            <option value="auto">nach der Uhr</option>
+          </select>
+        </label>
+        <label class="check">
+          <input id="names" type="checkbox" checked />
+          <span>Namen</span>
+        </label>
+        <button id="fullscreen" type="button" aria-pressed="false" hidden>Vollbild</button>
+        <output id="status" aria-live="polite"></output>
+      </form>
+      <ul id="alerts" aria-live="assertive" aria-label="Wartet auf dich" hidden></ul>
+      <aside id="card" role="status" hidden></aside>
+      <dialog id="answer" aria-label="Frage eines Agenten"></dialog>
+      <section class="sr-only" aria-label="Agenten als Text">
+        <ul id="roster" aria-live="polite"></ul>
+      </section>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

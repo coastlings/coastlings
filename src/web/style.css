@@ -1,0 +1,334 @@
+:root {
+  --ink: #2b1d2a;
+  --paper: #fff6e3;
+  --frame: #14101a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overscroll-behavior: none;
+}
+
+body {
+  background: var(--frame);
+  color: var(--paper);
+  font:
+    13px/1.4 ui-monospace,
+    'SF Mono',
+    Menlo,
+    Consolas,
+    monospace;
+}
+
+main {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* Sicherheitsnetz: was auch immer gerechnet wurde, die Bühne ragt nie über den sichtbaren Bildschirm hinaus. */
+#stage {
+  display: block;
+  max-width: 100vw;
+  max-height: 100dvh;
+  object-fit: contain;
+  background: var(--ink);
+}
+
+#controls {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  right: max(10px, env(safe-area-inset-right));
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 10px;
+  border: 1px solid rgb(255 246 227 / 22%);
+  border-radius: 3px;
+  background: rgb(20 16 26 / 72%);
+  opacity: 0.35;
+  transition: opacity 0.25s ease;
+}
+
+#controls:hover,
+#controls:focus-within {
+  opacity: 1;
+}
+
+#controls label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+#controls select {
+  padding: 2px 4px;
+  border: 1px solid rgb(255 246 227 / 35%);
+  border-radius: 2px;
+  background: var(--frame);
+  color: inherit;
+  font: inherit;
+}
+
+#controls button {
+  padding: 3px 10px;
+  border: 1px solid rgb(255 246 227 / 45%);
+  border-radius: 2px;
+  background: var(--frame);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+#controls button[hidden] {
+  display: none;
+}
+
+/* Ohne Maus gibt es kein Darüberfahren: am Handy bleibt die Leiste gut sichtbar. */
+@media (hover: none) {
+  #controls {
+    opacity: 0.85;
+  }
+}
+
+#status {
+  color: rgb(255 246 227 / 70%);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #controls {
+    transition: none;
+  }
+}
+
+@media (width <= 700px) {
+  #controls {
+    top: 4px;
+    right: 4px;
+    padding: 3px 6px;
+    font-size: 11px;
+  }
+}
+
+#stage.is-pointing {
+  cursor: pointer;
+}
+
+/* Wer auf den Menschen wartet, steht hier namentlich — das Einzige auf der Seite, das laut sein darf. */
+#alerts {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  left: max(10px, env(safe-area-inset-left));
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#alerts[hidden],
+#card[hidden] {
+  display: none;
+}
+
+#alerts button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 12px 6px 8px;
+  border: 1px solid #ffb4a8;
+  border-radius: 999px;
+  background: #c8372b;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  animation: alert-pulse 1.6s ease-in-out infinite;
+}
+
+#alerts button::before {
+  content: '!';
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  color: #c8372b;
+}
+
+@keyframes alert-pulse {
+  50% {
+    box-shadow: 0 0 0 6px rgb(200 55 43 / 30%);
+  }
+}
+
+#card {
+  position: fixed;
+  z-index: 2;
+  max-width: 260px;
+  padding: 8px 12px;
+  border: 1px solid rgb(255 246 227 / 30%);
+  border-radius: 6px;
+  background: rgb(20 16 26 / 92%);
+  pointer-events: none;
+}
+
+#card.is-waiting {
+  border-color: #ff8a7a;
+}
+
+#card p {
+  margin: 0;
+}
+
+.card-name {
+  font-weight: 700;
+}
+
+.card-meta {
+  margin-top: 2px;
+  color: rgb(255 246 227 / 65%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #alerts button {
+    animation: none;
+  }
+}
+
+/* Das Fenster zum Antworten: der einzige Ort, an dem die Seite etwas bewirkt. */
+#answer {
+  max-width: min(640px, 92vw);
+  /* Das Fenster rollt als Ganzes: die Knöpfe stehen hinter dem vollständigen Text, nie daneben. */
+  max-height: 92dvh;
+  overflow: auto;
+  padding: 16px 18px;
+  border: 1px solid #ff8a7a;
+  border-radius: 8px;
+  background: #14101a;
+  color: var(--paper);
+  font: inherit;
+}
+
+#answer::backdrop {
+  background: rgb(10 8 14 / 70%);
+}
+
+#answer h2 {
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+
+#answer pre {
+  margin: 0 0 10px;
+  padding: 10px;
+  /* Immer von links nach rechts, in der Reihenfolge, in der es ausgeführt würde. */
+  direction: ltr;
+  unicode-bidi: bidi-override;
+  border-radius: 4px;
+  background: #0b090f;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+#answer p {
+  margin: 0 0 10px;
+}
+
+#answer .hint {
+  color: rgb(255 246 227 / 65%);
+}
+
+#answer input {
+  width: 9em;
+  margin: 0 8px 10px 0;
+  padding: 6px 8px;
+  border: 1px solid rgb(255 246 227 / 40%);
+  border-radius: 4px;
+  background: #0b090f;
+  color: inherit;
+  font: inherit;
+  font-size: 18px;
+  letter-spacing: 0.2em;
+}
+
+#answer button {
+  margin: 0 8px 0 0;
+  padding: 7px 14px;
+  border: 1px solid rgb(255 246 227 / 35%);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+#answer button.allow {
+  border-color: #6fbf8a;
+  background: #2f7d4f;
+  color: #fff;
+}
+
+#answer button.deny {
+  border-color: #ff8a7a;
+  background: #c8372b;
+  color: #fff;
+}
+
+/* Füllt die Bühne den Bildschirm, ragt sie oben hinaus; unten schließt sie bündig ab. */
+.filling #stage {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  max-width: none;
+  max-height: none;
+}
+
+/* Fasst eine Weile niemand etwas an, verschwindet die Bedienleiste ganz — und der Mauszeiger mit ihr. */
+.idle #controls {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.idle #stage {
+  cursor: none;
+}
+
+/* Antwortmöglichkeiten in der Vorschau: eine unter der anderen, gut zu treffen. */
+#answer button.choice {
+  display: block;
+  width: 100%;
+  margin: 0 0 8px;
+  padding: 9px 14px;
+  border-color: #f6a35c;
+  text-align: left;
+}
+
+#answer button.choice:hover,
+#answer button.choice:focus-visible {
+  background: rgb(246 163 92 / 18%);
+}
+
+/* In der Vorschau soll man die Auswahl sofort finden: deutlich, solange sich etwas rührt; danach gehört das Bild sich selbst. */
+.preview:not(.idle) #controls {
+  opacity: 1;
+}

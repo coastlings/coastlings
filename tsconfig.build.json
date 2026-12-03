@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "outDir": "dist",
+    "rootDir": "src",
+    "rewriteRelativeImportExtensions": true,
+    "types": ["node"],
+    "lib": ["ES2024", "ESNext.Iterator"],
+    "removeComments": true,
+    "sourceMap": false
+  },
+  "include": ["src/server", "src/cli", "src/shared", "src/protocol", "src/adapters"]
+}
