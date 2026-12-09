@@ -3,6 +3,7 @@ import type { Blob, Tones } from '../art/brush.ts';
 import { paintFoliage } from '../art/brush.ts';
 import type { Pond } from '../art/buildings.ts';
 import { isInPond, paintCottage, paintPond } from '../art/buildings.ts';
+import { paintFarVillage } from '../art/far.ts';
 import {
   GRASS_DEEP,
   GRASS_LIGHT,
@@ -480,36 +481,13 @@ export const ORCHARD_SCENE: Scene = {
       mix(theme.haze, theme.skyBottom, 0.3),
     );
     // Ein Dorf mit Kirchturm auf dem fernen Hügel, im Dunst.
-    const far = mix(theme.haze, theme.skyTop, 0.3);
-    for (const [x, width, height] of [
-      [182, 5, 4],
-      [189, 4, 5],
-      [204, 6, 4],
-      [212, 4, 3],
-    ] as const) {
-      const ground = HORIZON - 8;
-      p.rect(x, ground - height, width, height + 3, far, 0.85);
-      p.poly(
-        [
-          [x - 0.6, ground - height],
-          [x + width + 0.6, ground - height],
-          [x + width / 2, ground - height - 3],
-        ],
-        far,
-        0.85,
-      );
-    }
-    p.rect(196, HORIZON - 21, 3, 14, far, 0.9);
-    p.poly(
-      [
-        [195.4, HORIZON - 21],
-        [199.6, HORIZON - 21],
-        [197.5, HORIZON - 29],
-      ],
-      far,
-      0.9,
-    );
-    p.dab(197.5, HORIZON - 16, 0.7, theme.orb.color, theme.lamps > 0 ? 0.9 : 0.2, 1);
+    paintFarVillage(p, theme, {
+      left: 180,
+      right: 218,
+      ground: HORIZON - 7,
+      seed: 9,
+      spire: 197.5,
+    });
     for (let band = 0; band < 8; band += 1) {
       p.rect(0, HORIZON - 14 + band * 3, p.width, 3.4, theme.skyBottom, 0.04 + band * 0.03);
     }

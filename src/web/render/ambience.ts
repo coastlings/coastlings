@@ -100,6 +100,14 @@ export class Ambience {
     }
     // Der Lichtkegel dreht sich; von der Seite sieht man ihn länger und kürzer werden.
     const turn = Math.cos(time / 2600);
+    // Streicht er über uns hinweg, leuchtet die Laterne kurz und weich auf.
+    const toward = Math.max(0, Math.sin(time / 2600)) * (1 - Math.abs(turn));
+    if (toward > 0.55) {
+      const flare = lamp.radius * 2.8;
+      sink.paint(this.#glow(flare), lamp.x - flare, lamp.y - flare, {
+        alpha: strength * 0.75 * ((toward - 0.55) / 0.45) ** 2,
+      });
+    }
     const length = Math.abs(turn) * BEAM_LENGTH;
     if (length > 4) {
       sink.paint(this.#beam, lamp.x, lamp.y - this.#beam.height / 2, {

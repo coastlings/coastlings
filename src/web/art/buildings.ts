@@ -32,7 +32,7 @@ const HUT_ROOF = rgb('#5f8f52');
 /**
 Belebt eine Fläche mit kurzen Pinselstrichen in Hell und Dunkel.
 */
-function texture(
+export function paintTexture(
   painting: Painting,
   left: number,
   top: number,
@@ -61,7 +61,13 @@ function texture(
 /**
 Efeu, der an einer Mauer hochwächst.
 */
-function ivy(painting: Painting, x: number, baseY: number, height: number, seed: number): void {
+export function paintIvy(
+  painting: Painting,
+  x: number,
+  baseY: number,
+  height: number,
+  seed: number,
+): void {
   const random = createRandom(seed);
   const blobs = [];
   for (let rise = 0; rise < height; rise += 3.4) {
@@ -112,109 +118,6 @@ function tiles(
       painting.stroke(x, y, x + 2.6, y, 0.8, RUST_LIGHT, { alpha: 0.55, softness: 0.6 });
     }
   }
-}
-
-/**
-Der Leuchtturm; `x` ist die Mitte, `baseY` der Fuß, `height` die Höhe des Schafts.
-*/
-export function paintLighthouse(
-  painting: Painting,
-  x: number,
-  baseY: number,
-  height: number,
-): void {
-  const bottom = height * 0.19;
-  const top = height * 0.12;
-  const rings = 5;
-  paintShadow(painting, x + height * 0.36, baseY + 4, height * 0.44, 9);
-  const half = (rise: number): number => bottom - (rise / height) * (bottom - top);
-  for (let ring = 0; ring < rings; ring += 1) {
-    const from = (height / rings) * ring;
-    const to = (height / rings) * (ring + 1);
-    painting.poly(
-      [
-        [x - half(from), baseY - from],
-        [x + half(from), baseY - from],
-        [x + half(to), baseY - to],
-        [x - half(to), baseY - to],
-      ],
-      ring % 2 === 1 ? RUST : CREAM,
-    );
-  }
-  // Rundung: links ein Lichtstreif, rechts die kühle Schattenseite.
-  painting.poly(
-    [
-      [x + bottom * 0.3, baseY],
-      [x + bottom, baseY],
-      [x + top, baseY - height],
-      [x + top * 0.3, baseY - height],
-    ],
-    COOL,
-    0.3,
-  );
-  painting.poly(
-    [
-      [x - bottom, baseY],
-      [x - bottom * 0.55, baseY],
-      [x - top * 0.55, baseY - height],
-      [x - top, baseY - height],
-    ],
-    WHITE,
-    0.22,
-  );
-  texture(painting, x - top, baseY - height, top * 2, height, 5, height * 2.4);
-
-  const head = baseY - height;
-  const gallery = top + 6;
-  painting.rect(x - gallery, head - 3, gallery * 2, 4, SLATE);
-  painting.rect(x - gallery, head - 3, gallery * 2, 0.8, rgb('#5a6a8a'));
-  painting.rect(x - gallery, head - 11, gallery * 2, 0.9, SLATE);
-  for (let dx = -gallery; dx <= gallery; dx += 4.4) {
-    painting.rect(x + dx - 0.35, head - 11, 0.7, 8, SLATE);
-  }
-  const room = top - 2;
-  painting.rect(x - room, head - 25, room * 2, 19, SLATE);
-  painting.rect(x - room + 1, head - 24, room * 2 - 2, 17, LAMP);
-  painting.rect(x - room + 1, head - 24, room * 2 - 2, 6, WHITE, 0.3);
-  painting.rect(x - room / 3 - 0.4, head - 24, 0.8, 17, SLATE);
-  painting.rect(x + room / 3 - 0.4, head - 24, 0.8, 17, SLATE);
-  painting.poly(
-    [
-      [x - room - 3, head - 25],
-      [x + room + 3, head - 25],
-      [x, head - 27 - room * 1.3],
-    ],
-    RUST,
-  );
-  painting.poly(
-    [
-      [x + 1, head - 25],
-      [x + room + 3, head - 25],
-      [x, head - 27 - room * 1.3],
-    ],
-    RUST_DARK,
-    0.75,
-  );
-  painting.stroke(x, head - 27 - room * 1.3, x, head - 34 - room * 1.3, 0.9, SLATE);
-  painting.dab(x, head - 35 - room * 1.3, 1.2, LAMP);
-
-  // Mauerfugen, die der Rundung folgen, ein Steinsockel und zwei Stufen.
-  for (let rise = 8; rise < height; rise += 7) {
-    painting.stroke(x - half(rise), baseY - rise, x + half(rise), baseY - rise, 0.4, COOL, {
-      alpha: 0.14,
-      softness: 0.5,
-    });
-  }
-  stones(painting, x - bottom - 2, baseY - 7, bottom * 2 + 4, 8, 3);
-  painting.ellipse(x, baseY + 2.4, 12, 2, rgb('#b9b3a8'), 1, 0.3);
-  painting.ellipse(x, baseY + 5.6, 15, 2.2, rgb('#a9a39c'), 1, 0.3);
-  door(painting, x - 7, baseY, 14, 21);
-  for (const part of [0.36, 0.6, 0.82]) {
-    windowPane(painting, x - 2.4, baseY - height * part, 4.8, 8);
-  }
-  painting.ellipse(x, baseY + 1.5, bottom + 6, 2, GRASS_DEEP, 0.7, 0.8);
-  ivy(painting, x - bottom + 1, baseY, height * 0.24, 8);
-  ivy(painting, x + bottom - 1, baseY, height * 0.14, 9);
 }
 
 /**
@@ -308,7 +211,7 @@ export function paintCottage(painting: Painting, left: number, baseY: number): v
   }
   painting.rect(left, baseY - 30, 66, 1, WOOD_DARK);
   painting.stroke(left + 46, baseY - 29, left + 65, baseY - 1, 0.9, WOOD_DARK);
-  texture(painting, left, baseY - 30, 66, 30, 6, 50);
+  paintTexture(painting, left, baseY - 30, 66, 30, 6, 50);
   door(painting, left + 9, baseY, 12, 21);
   for (const windowX of [30, 48]) {
     windowPane(painting, left + windowX, baseY - 23, 12, 10);
@@ -348,7 +251,7 @@ export function paintCottage(painting: Painting, left: number, baseY: number): v
     painting.ellipse(left + dx - 0.8, baseY + dy - 0.4, 2, 0.6, WHITE, 0.35, 0.8);
   }
   painting.ellipse(left + 33, baseY + 1.5, 39, 2, GRASS_DEEP, 0.7, 0.8);
-  ivy(painting, left + 63, baseY, 27, 10);
+  paintIvy(painting, left + 63, baseY, 27, 10);
   // Kletterrosen im Efeu.
   const roses = createRandom(77);
   for (let rose = 0; rose < 9; rose += 1) {
@@ -378,11 +281,11 @@ export function paintHut(painting: Painting, left: number, baseY: number): void 
       { alpha: 0.4, softness: 0.7 },
     );
   }
-  texture(painting, left, baseY - 30, 62, 30, 7, 60);
+  paintTexture(painting, left, baseY - 30, 62, 30, 7, 60);
   door(painting, left + 9, baseY, 13, 22);
   windowPane(painting, left + 35, baseY - 23, 14, 10);
   painting.ellipse(left + 31, baseY + 1.5, 37, 2, GRASS_DEEP, 0.7, 0.8);
-  ivy(painting, left + 2, baseY, 22, 11);
+  paintIvy(painting, left + 2, baseY, 22, 11);
 }
 
 /**

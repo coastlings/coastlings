@@ -1,4 +1,5 @@
 import { paintHut } from '../art/buildings.ts';
+import { paintFarTurbine, paintFarVillage } from '../art/far.ts';
 import {
   paintGardenBed,
   paintGlitter,
@@ -184,29 +185,9 @@ export const BEACH_SCENE: Scene = {
     const far = mix(theme.haze, theme.skyBottom, 0.3);
     surface.ellipse(220, HORIZON + 0.5, 70, 3.2, far, 0.9, 0.5);
     surface.ellipse(214, HORIZON - 1.5, 12, 3.2, far, 0.9, 0.4);
-    for (const [x, width] of [
-      [208, 5],
-      [215, 6],
-    ] as const) {
-      surface.rect(x, HORIZON - 7, width, 4, mix(far, theme.skyTop, 0.25), 0.9);
-      surface.poly(
-        [
-          [x - 0.8, HORIZON - 7],
-          [x + width + 0.8, HORIZON - 7],
-          [x + width / 2, HORIZON - 10],
-        ],
-        mix(far, theme.skyTop, 0.3),
-        0.9,
-      );
-    }
-    for (const x of [410, 432, 456, 482, 510]) {
-      const top = HORIZON - 24;
-      surface.stroke(x, HORIZON, x, top, 0.6, far, { alpha: 0.85 });
-      for (const angle of [0.4, 2.5, 4.6]) {
-        surface.stroke(x, top, x + Math.cos(angle) * 7, top + Math.sin(angle) * 7, 0.45, far, {
-          alpha: 0.85,
-        });
-      }
+    paintFarVillage(surface, theme, { left: 204, right: 226, ground: HORIZON - 2, seed: 7 });
+    for (const [index, x] of [410, 432, 456, 482, 510].entries()) {
+      paintFarTurbine(surface, theme, x, HORIZON, index * 0.7);
     }
   },
   paintLand(surface): void {

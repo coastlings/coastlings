@@ -9,6 +9,7 @@ import {
   paintLadder,
   paintPond,
 } from '../art/buildings.ts';
+import { paintFarRange } from '../art/far.ts';
 import {
   paintBlanket,
   paintFlowers,
@@ -59,22 +60,16 @@ export const MEADOW_SCENE: Scene = {
   paintSky(surface, theme): void {
     paintSkyDome(surface, theme, HORIZON + 16);
     // Zwei Bergketten im Dunst, die hintere blasser.
-    const range = (height: (x: number) => number): [number, number][] => {
-      const points: [number, number][] = [[-2, surface.height]];
-      for (let x = -2; x <= surface.width + 2; x += 3) {
-        points.push([x, height(x)]);
-      }
-      points.push([surface.width + 2, surface.height]);
-      return points;
-    };
-    surface.poly(
-      range((x) => 60 + 24 * Math.sin(x / 76 + 1) + 12 * Math.sin(x / 26)),
-      mix(theme.haze, theme.skyBottom, 0.5),
-    );
-    surface.poly(
-      range((x) => 98 + 18 * Math.sin(x / 58 + 4) + 8 * Math.sin(x / 18 + 2)),
-      theme.haze,
-    );
+    paintFarRange(surface, theme, {
+      ridge: (x) => 60 + 24 * Math.sin(x / 76 + 1) + 12 * Math.sin(x / 26),
+      color: mix(theme.haze, theme.skyBottom, 0.5),
+      seed: 61,
+    });
+    paintFarRange(surface, theme, {
+      ridge: (x) => 98 + 18 * Math.sin(x / 58 + 4) + 8 * Math.sin(x / 18 + 2),
+      color: theme.haze,
+      seed: 62,
+    });
     // Dunst im Tal.
     for (let band = 0; band < 10; band += 1) {
       surface.rect(

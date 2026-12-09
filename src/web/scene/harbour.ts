@@ -1,4 +1,5 @@
 import { paintBoat } from '../art/buildings.ts';
+import { paintFarRange } from '../art/far.ts';
 import {
   paintBlanket,
   paintFlowers,
@@ -187,13 +188,15 @@ export const HARBOUR_SCENE: Scene = {
   title: 'Hafen',
   paintSky(surface, theme): void {
     paintSkyDome(surface, theme, HORIZON);
-    // Ferne Hügel links am Horizont, im Dunst.
-    const hills: [number, number][] = [[-2, HORIZON + 1]];
-    for (let x = -2; x <= 300; x += 3) {
-      hills.push([x, HORIZON - Math.max(0, 9 + 6 * Math.sin(x / 50 + 1) + 2 * Math.sin(x / 13))]);
-    }
-    hills.push([302, HORIZON + 1]);
-    surface.poly(hills, mix(theme.haze, theme.skyBottom, 0.3), 0.9);
+    // Ferne Hügel links am Horizont, im Dunst; nach rechts laufen sie flach ins Meer aus.
+    paintFarRange(surface, theme, {
+      ridge: (x) => {
+        const fade = Math.min(1, Math.max(0, (330 - x) / 90));
+        return HORIZON - fade * Math.max(0, 9 + 6 * Math.sin(x / 50 + 1) + 2 * Math.sin(x / 13));
+      },
+      color: mix(theme.haze, theme.skyBottom, 0.3),
+      seed: 41,
+    });
     paintWater(surface, theme, HORIZON, 216, 9);
     paintGlitter(surface, theme, HORIZON, 196);
   },

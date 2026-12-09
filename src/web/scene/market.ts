@@ -2,6 +2,7 @@ import { createRandom } from '../../protocol/names.ts';
 import { LEAF_TONES, paintFoliage } from '../art/brush.ts';
 import type { Pond } from '../art/buildings.ts';
 import { isInPond, paintBunting, paintLadder } from '../art/buildings.ts';
+import { paintFarVillage } from '../art/far.ts';
 import {
   CREAM,
   GRASS_DARK,
@@ -536,15 +537,8 @@ export const MARKET_SCENE: Scene = {
     }
     ridge.push([646, HORIZON + 1]);
     surface.poly(ridge, mix(theme.haze, theme.skyBottom, 0.3), 0.9);
-    const far = mix(theme.haze, theme.skyTop, 0.35);
-    for (const [x, width, height] of [
-      [520, 5, 4],
-      [527, 4, 6],
-      [533, 6, 4],
-      [590, 4, 5],
-    ] as const) {
-      surface.rect(x, HORIZON - 8 - height, width, height, far, 0.8);
-    }
+    paintFarVillage(surface, theme, { left: 516, right: 548, ground: HORIZON - 7, seed: 12 });
+    paintFarVillage(surface, theme, { left: 586, right: 600, ground: HORIZON - 8, seed: 13 });
   },
   paintLand(surface): void {
     paintMeadow(surface, { edge, seed: 71 });

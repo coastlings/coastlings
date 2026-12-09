@@ -1,12 +1,6 @@
 import type { Pond } from '../art/buildings.ts';
-import {
-  isInPond,
-  paintBoat,
-  paintBunting,
-  paintCottage,
-  paintLighthouse,
-  paintPond,
-} from '../art/buildings.ts';
+import { isInPond, paintBoat, paintBunting, paintCottage, paintPond } from '../art/buildings.ts';
+import { paintFarVillage } from '../art/far.ts';
 import {
   paintBlanket,
   paintFence,
@@ -20,6 +14,7 @@ import {
   paintTufts,
   paintWater,
 } from '../art/ground.ts';
+import { paintLighthouse } from '../art/lighthouse.ts';
 import { mix } from '../gfx/surface.ts';
 import { meander } from '../model/curve.ts';
 import type { Spot } from '../model/geometry.ts';
@@ -90,25 +85,8 @@ export const LIGHTHOUSE_SCENE: Scene = {
     ridge.push([614, HORIZON + 1]);
     surface.poly(ridge, mix(theme.haze, theme.skyBottom, 0.3), 0.9);
     // Auf der Landzunge: ein Dorf im Dunst und ein zweiter, ferner Leuchtturm.
+    paintFarVillage(surface, theme, { left: 426, right: 478, ground: HORIZON - 8, seed: 4 });
     const far = mix(theme.haze, theme.skyTop, 0.35);
-    for (const [x, width, height] of [
-      [430, 5, 4],
-      [437, 4, 6],
-      [443, 6, 4],
-      [452, 4, 5],
-      [470, 5, 4],
-    ] as const) {
-      surface.rect(x, HORIZON - 9 - height, width, height, far, 0.8);
-      surface.poly(
-        [
-          [x - 0.6, HORIZON - 9 - height],
-          [x + width + 0.6, HORIZON - 9 - height],
-          [x + width / 2, HORIZON - 12 - height],
-        ],
-        far,
-        0.8,
-      );
-    }
     surface.rect(560, HORIZON - 22, 2.4, 14, far, 0.85);
     surface.rect(559.2, HORIZON - 24, 4, 2, far, 0.85);
     surface.dab(561.2, HORIZON - 25, 1.6, theme.orb.color, theme.lamps > 0 ? 0.9 : 0.3, 1);
@@ -240,6 +218,7 @@ export const LIGHTHOUSE_SCENE: Scene = {
   ],
   lamps: [
     { x: TOWER.x, y: TOWER.baseY - TOWER.height - 15, radius: 17, beam: true },
+    { x: TOWER.x - 1, y: Math.round(TOWER.baseY - TOWER.height * 0.82) + 4, radius: 3 },
     { x: 300, y: 216, radius: 11, ground: 247 },
     { x: 546, y: 302, radius: 11, ground: 333 },
     { x: 207, y: 201, radius: 7, ground: 224 },

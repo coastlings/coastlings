@@ -13,6 +13,11 @@
   dich wartet, bleibt mindestens 45 Minuten. Kommt ein Agent innerhalb von 45 Minuten wieder, behält
   seine Figur ihr Alter.
 - 100 neue Weltereignisse, darunter Passanten am Zaun, Boote, drei Eulen und Nachtwunder.
+- Der Leuchtturm ist neu gemalt: runder Schaft mit Licht und Schatten, Rundbogenfenster, Galerie auf
+  Konsolen, Laterne mit Linse und Kuppel. Nachts leuchtet das Wärterfenster, und die Laterne leuchtet
+  weich auf, wenn der Lichtkegel herüberstreicht.
+- Die Ferne ist feiner: Dörfer im Dunst mit Fensterlicht am Abend, getupfte Berge und Hügel mit
+  Sonnen- und Schattenhängen, Windräder vor dem Strand.
 
 ## 0.4.0
 
