@@ -181,6 +181,8 @@ function kneeling(overrides: Partial<Actor>): Actor {
     wish: null,
     wishUntil: 0,
     pauseUntil: 0,
+    trailing: false,
+    farewell: 'none',
     ...overrides,
   };
 }

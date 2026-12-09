@@ -7,6 +7,7 @@ import { paintShadow, SHADOW } from '../art/ground.ts';
 import { buildFrame, buildLight } from '../art/light.ts';
 import type { Theme } from '../art/themes.ts';
 import { Painting } from '../gfx/painting.ts';
+import type { Sprite } from '../gfx/surface.ts';
 import { rgb } from '../gfx/surface.ts';
 import type { FixtureName } from '../model/fixtures.ts';
 import { FIXTURE_NAMES } from '../model/fixtures.ts';
@@ -332,7 +333,11 @@ export class Stage {
     const present = actors.filter((actor) => !actor.departed);
     if (options.showNames) {
       for (const actor of present) {
-        const width = textWidth(labelOf(actor.agent));
+        const label = labelOf(actor.agent);
+        if (label === '') {
+          continue;
+        }
+        const width = textWidth(label);
         const feet = Math.round(actor.y) - Math.round(actor.lift);
         sink.paint(
           this.#plate(width),
@@ -364,6 +369,13 @@ export class Stage {
   /**
   Schauplatz und Tageszeit in einem Zug: neu gemalt wird höchstens einmal, und nur bei Änderung.
   */
+  /**
+  Die Figur stehend, für das Kärtchen: dasselbe Gewand, dasselbe Alter wie auf der Wiese.
+  */
+  portraitOf(actor: Actor): Sprite {
+    return this.#wardrobe.figureOf(actor).stand;
+  }
+
   setView(scene: Scene, theme: Theme): void {
     if (scene === this.#scene && theme === this.#theme) {
       return;

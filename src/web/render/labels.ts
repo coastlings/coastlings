@@ -69,10 +69,11 @@ const LABEL_LENGTH = 12;
 
 /**
 Was unter der Figur steht: der Name mit Projekt, so lang, wie das Schild Platz bietet.
-Schild und Schrift richten sich beide hiernach.
+Helfer tragen kein Schild: sie stehen dicht bei ihrem Auftraggeber, und zwei Schilder überdeckten
+sich; wer sie sind, sagt das Kärtchen. Schild und Schrift richten sich beide hiernach.
 */
 export function labelOf(agent: AgentView): string {
-  return displayName(agent).slice(0, LABEL_LENGTH);
+  return agent.parentId === null ? displayName(agent).slice(0, LABEL_LENGTH) : '';
 }
 
 /**

@@ -43,6 +43,7 @@ export function serve(config: Config): void {
   const hasWebRoot = existsSync(WEB_ROOT);
   const app = createApp({
     allowedHosts: config.allowedHosts,
+    world: { forgetAfterMs: config.forgetAfterMinutes * 60_000 },
     ...(hasWebRoot && { webRoot: WEB_ROOT }),
     log,
     ...(config.token !== undefined && { token: config.token }),

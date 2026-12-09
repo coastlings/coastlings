@@ -6,6 +6,18 @@ import type { Area, Point, Spot } from '../model/geometry.ts';
 import type { Scene } from '../scene/types.ts';
 import type { Activity, Situation } from './activities.ts';
 import { ACTIVITIES, activitiesFor, CHANGE_AFTER_SECONDS, situationOf } from './activities.ts';
+import {
+  besideParent,
+  distance,
+  farewellPoints,
+  HELPER_REACH,
+  nearness,
+  parentOf,
+  rankOf,
+  shouldTrail,
+  strollBeside,
+  trailPoint,
+} from './kin.ts';
 import { findPath, isBlocked, isClear, terrainOf } from './terrain.ts';
 
 /**
@@ -16,6 +28,11 @@ Figuren Schritt für Schritt dorthin gehen, wo ihre Tätigkeit stattfindet.
 
 const WALK_SPEED = 30;
 const ROAM_SPEED = 16;
+/**
+Helfer im Gänsemarsch gehen etwas schneller, damit sie nicht abreißen — auch die Kleinsten.
+*/
+const TRAIL_SPEED = 34;
+const FAREWELL_MS = 1800;
 const CLIMB_SPEED = 10;
 const DESCEND_SPEED = 20;
 const ARRIVE_DISTANCE = 0.6;
@@ -83,6 +100,14 @@ export interface Actor {
   wish: string | null;
   wishUntil: number;
   pauseUntil: number;
+  /**
+  Läuft als Helfer gerade hinter dem Auftraggeber her.
+  */
+  trailing: boolean;
+  /**
+  Wie weit der Abschied eines Helfers beim Auftraggeber ist.
+  */
+  farewell: 'none' | 'going' | 'waving' | 'done';
 }
 
 /**
@@ -167,7 +192,10 @@ export function heading(
 
 function walk(actor: Actor, direction: Point, distance: number, deltaSeconds: number): void {
   const isRoaming = actor.spot === null && actor.agent.state !== 'gone';
-  const speed = (isRoaming ? ROAM_SPEED : WALK_SPEED) * specOf(actor.stage).pace;
+  const pace = specOf(actor.stage).pace;
+  const speed = actor.trailing
+    ? TRAIL_SPEED * Math.max(pace, 1)
+    : (isRoaming ? ROAM_SPEED : WALK_SPEED) * pace;
   const stride = Math.min(distance, speed * deltaSeconds);
   actor.x += direction.x * stride;
   actor.y += direction.y * stride;
@@ -177,6 +205,22 @@ function walk(actor: Actor, direction: Point, distance: number, deltaSeconds: nu
   if (Math.abs(direction.x) > 0.02) {
     actor.facing = direction.x > 0 ? 1 : -1;
   }
+}
+
+/**
+Wer ruhig dasteht und die Hände frei hat, schaut hin — nicht alle, das hängt von Figur und Ereignis ab.
+*/
+function isFreeToLook(actor: Actor, key: string): boolean {
+  return (
+    !actor.moving &&
+    !actor.departed &&
+    actor.lift === 0 &&
+    actor.arrivedAt !== null &&
+    actor.activity?.gear === undefined &&
+    actor.agent.state !== 'waiting' &&
+    actor.farewell === 'none' &&
+    hashText(actor.id + key) % 3 !== 0
+  );
 }
 
 export class Troupe {
@@ -205,10 +249,7 @@ export class Troupe {
   */
   #direct(actor: Actor, timeMs: number): void {
     if (actor.agent.state === 'gone') {
-      actor.spot = null;
-      actor.activity = null;
-      actor.arrivedAt = null;
-      this.#headFor(actor, this.#scene.door);
+      this.#goHome(actor);
       return;
     }
     if (this.#followWish(actor, timeMs)) {
@@ -220,14 +261,19 @@ export class Troupe {
     }
     const situation = situationOf(actor.agent);
     const round = Number(key.split(':', 2)[1] ?? 0);
-    for (const activity of activitiesFor(situation, actor.id, round)) {
+    const parent = parentOf(actor, this.#actors);
+    const usual = activitiesFor(situation, actor.id, round);
+    const choices = parent === undefined ? usual : besideParent(usual, parent);
+    for (const activity of choices) {
       if (activity.roam === true) {
         this.#take(actor, activity, null, key);
         this.#roamOn(actor, timeMs);
         return;
       }
       const free = this.#scene.places[activity.place].filter(
-        (spot) => !this.#isTaken(spot, actor.id),
+        (spot) =>
+          !this.#isTaken(spot, actor.id) &&
+          (parent === undefined || distance(spot, parent.target) <= HELPER_REACH),
       );
       const spot = this.#nearbyOne(free, actor);
       if (spot !== undefined) {
@@ -236,17 +282,105 @@ export class Troupe {
         return;
       }
     }
+    const first = choices[0];
+    if (parent !== undefined && first !== undefined) {
+      // Kein Platz in Reichweite: der Helfer bleibt trotzdem in der Nähe und schaut zu.
+      this.#take(actor, first, null, key);
+      this.#roamOn(actor, timeMs);
+      return;
+    }
     // Alles belegt: beim Bisherigen bleiben und es im nächsten Abschnitt wieder versuchen.
     actor.chosenFor = key;
+  }
+
+  /**
+  Auf dem Heimweg. Ein Helfer geht vorher noch bei seinem Auftraggeber vorbei.
+  */
+  #goHome(actor: Actor): void {
+    if (actor.farewell === 'going' || actor.farewell === 'waving') {
+      return;
+    }
+    actor.spot = null;
+    actor.activity = null;
+    actor.arrivedAt = null;
+    actor.trailing = false;
+    const parent = parentOf(actor, this.#actors);
+    if (parent !== undefined && actor.farewell === 'none') {
+      // Sitzt der Auftraggeber so, dass niemand neben ihn treten kann, winkt der Helfer von dort, wo er steht.
+      const terrain = terrainOf(this.#scene);
+      const point = farewellPoints(actor, parent).find(
+        (candidate) => !isBlocked(terrain, candidate),
+      );
+      actor.farewell = 'going';
+      this.#headFor(actor, point ?? { x: actor.x, y: actor.y });
+      return;
+    }
+    actor.farewell = 'done';
+    this.#headFor(actor, this.#scene.door);
+  }
+
+  /**
+  Ist der Helfer beim Auftraggeber angekommen, bleibt er kurz stehen und winkt; dann geht er.
+  Liefert, ob der Abschied die Figur gerade beschäftigt.
+  */
+  #takeLeave(actor: Actor, timeMs: number): boolean {
+    if (actor.farewell === 'going') {
+      const parent = parentOf(actor, this.#actors);
+      actor.farewell = 'waving';
+      actor.pauseUntil = timeMs + FAREWELL_MS;
+      if (parent !== undefined) {
+        actor.facing = parent.x >= actor.x ? 1 : -1;
+        actor.watching = { x: parent.x, y: parent.y };
+      }
+      return true;
+    }
+    if (actor.farewell === 'waving') {
+      if (timeMs >= actor.pauseUntil) {
+        actor.farewell = 'done';
+        actor.watching = null;
+        this.#headFor(actor, this.#scene.door);
+      }
+      return true;
+    }
+    return false;
+  }
+
+  /**
+  Läuft ein Helfer hinter seinem Auftraggeber her? Dann zeigt der ihm den Weg: der Platz in der Reihe
+  hinter ihm. Hört das Folgen auf, sucht sich der Helfer in der Nähe etwas zu tun.
+  */
+  #follow(actor: Actor): boolean {
+    const parent = actor.agent.state === 'gone' ? undefined : parentOf(actor, this.#actors);
+    if (parent === undefined || !shouldTrail(actor, parent)) {
+      if (actor.trailing) {
+        actor.trailing = false;
+        actor.chosenFor = '';
+      }
+      return false;
+    }
+    if (!actor.trailing) {
+      actor.trailing = true;
+      actor.spot = null;
+      actor.arrivedAt = null;
+      actor.chosenFor = 'folgt';
+    }
+    const terrain = terrainOf(this.#scene);
+    const behind = trailPoint(parent, rankOf(actor, this.#actors));
+    const point = isBlocked(terrain, behind) ? { x: parent.x, y: parent.y } : behind;
+    if (distance(point, actor.target) > 4) {
+      actor.target = point;
+      actor.route = isClear(terrain, actor, point) ? [point] : findPath(this.#scene, actor, point);
+    }
+    return true;
   }
 
   /**
   Würfelt einen Platz und bevorzugt dabei nahe: sonst wären die Figuren mehr unterwegs als bei der Sache.
   */
   #nearbyOne(spots: readonly Spot[], actor: Actor): Spot | undefined {
-    const weights = spots.map(
-      (spot) => 1 / (40 + Math.hypot(spot.x - actor.x, spot.y - actor.y)) ** 2,
-    );
+    const parent = parentOf(actor, this.#actors);
+    const from = parent?.target ?? actor;
+    const weights = spots.map((spot) => nearness(from, spot, parent !== undefined));
     let roll = this.#random() * weights.reduce((sum, weight) => sum + weight, 0);
     for (const [index, weight] of weights.entries()) {
       roll -= weight;
@@ -311,20 +445,27 @@ export class Troupe {
     return false;
   }
 
-  #roamOn(actor: Actor, timeMs: number): void {
+  #strollPoint(actor: Actor): Point | undefined {
+    const parent = parentOf(actor, this.#actors);
+    if (parent !== undefined) {
+      return strollBeside(parent, this.#random);
+    }
     const areas: readonly Area[] = this.#scene.strolls;
     const area = areas[Math.floor(this.#random() * areas.length)];
-    if (area === undefined) {
-      return;
-    }
+    return area === undefined
+      ? undefined
+      : {
+          x: area.left + this.#random() * (area.right - area.left),
+          y: area.top + this.#random() * (area.bottom - area.top),
+        };
+  }
+
+  #roamOn(actor: Actor, timeMs: number): void {
     const terrain = terrainOf(this.#scene);
     // Ein paar Versuche, bis der Punkt auf freiem Boden liegt; sonst bleibt die Figur stehen.
     for (let attempt = 0; attempt < 6; attempt += 1) {
-      const point = {
-        x: area.left + this.#random() * (area.right - area.left),
-        y: area.top + this.#random() * (area.bottom - area.top),
-      };
-      if (!isBlocked(terrain, point)) {
+      const point = this.#strollPoint(actor);
+      if (point !== undefined && !isBlocked(terrain, point)) {
         this.#headFor(actor, point);
         break;
       }
@@ -377,6 +518,10 @@ export class Troupe {
   #stay(actor: Actor, timeMs: number, isClimbingHere: boolean): void {
     actor.x = actor.target.x;
     actor.y = actor.target.y;
+    if (actor.agent.state === 'gone' && this.#takeLeave(actor, timeMs)) {
+      actor.moving = false;
+      return;
+    }
     if (actor.moving || (actor.spot !== null && actor.arrivedAt === null)) {
       actor.moving = false;
       this.#arrive(actor, timeMs);
@@ -410,16 +555,7 @@ export class Troupe {
   */
   watch(sight?: { readonly key: string; readonly point: Point }): void {
     for (const actor of this.#actors.values()) {
-      const isFreeToLook =
-        sight !== undefined &&
-        !actor.moving &&
-        !actor.departed &&
-        actor.lift === 0 &&
-        actor.arrivedAt !== null &&
-        actor.activity?.gear === undefined &&
-        actor.agent.state !== 'waiting' &&
-        hashText(actor.id + sight.key) % 3 !== 0;
-      if (isFreeToLook) {
+      if (sight !== undefined && isFreeToLook(actor, sight.key)) {
         actor.watching = sight.point;
         actor.facing = sight.point.x >= actor.x ? 1 : -1;
       } else if (actor.watching !== null) {
@@ -520,6 +656,8 @@ export class Troupe {
         wish: null,
         wishUntil: 0,
         pauseUntil: 0,
+        trailing: false,
+        farewell: 'none',
       };
       this.#actors.set(agent.id, actor);
       this.#direct(actor, timeMs);
@@ -528,6 +666,9 @@ export class Troupe {
     existing.agent = agent;
     existing.stage = this.#stageOf(agent);
     existing.departed = false;
+    if (agent.state !== 'gone') {
+      existing.farewell = 'none';
+    }
     this.#direct(existing, timeMs);
   }
 
@@ -537,8 +678,10 @@ export class Troupe {
 
   step(deltaSeconds: number, timeMs: number): void {
     for (const actor of this.#actors.values()) {
+      const isFollowing = this.#follow(actor);
       // Wer lange dasselbe tut, sucht sich nach einer Weile etwas Neues.
-      if (actor.agent.state !== 'gone' && this.#choiceKey(actor, timeMs) !== actor.chosenFor) {
+      const isDue = this.#choiceKey(actor, timeMs) !== actor.chosenFor;
+      if (isDue && !isFollowing && actor.agent.state !== 'gone') {
         this.#direct(actor, timeMs);
       }
       this.#advance(actor, deltaSeconds, timeMs);

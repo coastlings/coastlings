@@ -102,6 +102,35 @@ describe('WorldStore', () => {
     expect(world.snapshot()).toHaveLength(0);
   });
 
+  it('lässt Wartende länger stehen als Ruhende', () => {
+    const world = new WorldStore({ ...options, waitingForgetAfterMs: 9000 });
+    world.apply(event({ agentId: 'w', state: 'waiting' }), 0);
+    world.apply(event({ agentId: 'r', state: 'idle' }), 0);
+    world.tick(5000);
+    expect(world.snapshot().map((agent) => [agent.id, agent.state])).toEqual([
+      ['w', 'waiting'],
+      ['r', 'gone'],
+    ]);
+    world.tick(9000);
+    expect(world.snapshot().find((agent) => agent.id === 'w')?.state).toBe('gone');
+  });
+
+  it('erkennt Zurückgekehrte wieder: die Figur behält ihr Alter, aber nicht ewig', () => {
+    const world = new WorldStore(options);
+    world.apply(event({ agentId: 'z' }), 100);
+    world.tick(5100);
+    world.tick(5400);
+    expect(world.snapshot()).toHaveLength(0);
+    world.apply(event({ agentId: 'z' }), 6000);
+    expect(world.snapshot()[0]).toMatchObject({ firstSeen: 100, since: 6000 });
+
+    world.tick(11_000);
+    world.tick(11_300);
+    const muchLater = 11_300 + 45 * 60 * 1000;
+    world.apply(event({ agentId: 'z' }), muchLater);
+    expect(world.snapshot()[0]?.firstSeen).toBe(muchLater);
+  });
+
   it('legt für ein Abschiedsereignis keinen neuen Agenten an', () => {
     const world = new WorldStore();
     expect(world.apply(event({ state: 'gone' }), 0)).toHaveLength(0);

@@ -31,6 +31,7 @@ import { Stage } from './render/stage.ts';
 import { SCENES } from './scene/index.ts';
 import type { Scene } from './scene/types.ts';
 import { WorldLife } from './sim/happenings.ts';
+import { Homeward } from './sim/homeward.ts';
 import type { Pet } from './sim/pets.ts';
 import { createPets } from './sim/pets.ts';
 import type { Story } from './sim/story.ts';
@@ -275,6 +276,18 @@ function start(): void {
           attention.refresh();
         });
   const clock = createServerClock();
+  const homeward = new Homeward();
+  const sendHome = (id: string): void => {
+    const agent = agents.get(id);
+    if (agent === undefined) {
+      return;
+    }
+    const away = homeward.send(agent);
+    agents.set(id, away);
+    troupe.upsert(away, performance.now());
+    writeRoster();
+    attention.refresh();
+  };
   const attention = watchAttention(
     {
       canvas: controls.canvas,
@@ -284,12 +297,14 @@ function start(): void {
       agents,
       answers,
       now: clock.now,
+      sendHome,
     },
     stage,
   );
   const target: AgentTarget = {
     agents,
     troupe,
+    homeward,
     writeRoster(): void {
       writeRoster();
       attention.refresh();

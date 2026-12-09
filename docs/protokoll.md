@@ -172,7 +172,7 @@ Der Server hält den Zustand nur im Speicher (`src/protocol/world.ts`).
 - **Reihenfolge:** Ein Ereignis, dessen Senderzeit vor dem zuletzt angenommenen desselben Agenten liegt, wird verworfen.
 - **Funkstille:** Hooks melden keinen Absturz. Schweigt ein arbeitender oder denkender Agent drei Minuten, ein ruhender zehn, döst die Figur ein (`asleep`, `certainty: inferred`). Wer auf den Menschen wartet, döst nicht weg.
 - **Fertig:** `done` wird nach 45 Sekunden zu `idle`.
-- **Vergessen:** Nach 45 Minuten Schweigen geht die Figur; 20 Sekunden nach `gone` wird der Agent entfernt.
+- **Vergessen:** Nach fünf Minuten Schweigen geht die Figur (`--forget-after <minuten>`); wer wartet oder nicht weiterkommt, bleibt mindestens 45 Minuten. 20 Sekunden nach `gone` wird der Agent entfernt. Meldet er sich innerhalb von 45 Minuten wieder, kommt seine Figur im alten Alter zurück (`firstSeen` bleibt); gemerkt wird das nur im Speicher.
 - **Obergrenze:** höchstens 40 Agenten gleichzeitig.
 
 ## Anmeldung

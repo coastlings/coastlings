@@ -4,6 +4,7 @@ import type { AgentView } from '../../protocol/world.ts';
 import { WorldStore } from '../../protocol/world.ts';
 import type { Connection } from '../net/stream.ts';
 import { openStream } from '../net/stream.ts';
+import type { Homeward } from '../sim/homeward.ts';
 import type { Troupe } from '../sim/troupe.ts';
 
 /**
@@ -12,6 +13,10 @@ Wohin neue Agentendaten gehen: Liste, Truppe und die Aufzählung neben dem Bild.
 export interface AgentTarget {
   readonly agents: Map<string, AgentView>;
   readonly troupe: Troupe;
+  /**
+  Wen jemand auf dieser Seite nach Hause geschickt hat; die Seite zeigt ihn auf dem Heimweg.
+  */
+  readonly homeward: Homeward;
   readonly writeRoster: () => void;
   readonly setAsks: (notices: readonly AskNotice[]) => void;
   /**
@@ -36,12 +41,26 @@ export interface LocalSource {
   readonly adjust?: (agent: AgentView, now: number) => AgentView;
 }
 
+/**
+Übernimmt einen neuen Stand eines Agenten in Liste und Truppe.
+*/
+function show(target: AgentTarget, agent: AgentView): void {
+  const shown = target.homeward.view(agent);
+  target.agents.set(shown.id, shown);
+  target.troupe.upsert(shown, performance.now());
+}
+
+function drop(target: AgentTarget, id: string): void {
+  target.agents.delete(id);
+  target.troupe.remove(id);
+  target.homeward.forget(id);
+}
+
 export function runLocal(
   source: LocalSource,
   status: HTMLOutputElement,
   target: AgentTarget,
 ): void {
-  const { agents, troupe } = target;
   const world = new WorldStore();
   status.textContent = source.title;
   const tick = (): void => {
@@ -52,12 +71,9 @@ export function runLocal(
     ];
     for (const change of changes) {
       if (change.kind === 'upsert') {
-        const agent = source.adjust?.(change.agent, now) ?? change.agent;
-        agents.set(agent.id, agent);
-        troupe.upsert(agent, performance.now());
+        show(target, source.adjust?.(change.agent, now) ?? change.agent);
       } else {
-        agents.delete(change.id);
-        troupe.remove(change.id);
+        drop(target, change.id);
       }
     }
     if (changes.length > 0) {
@@ -70,7 +86,7 @@ export function runLocal(
 }
 
 export function runStream(status: HTMLOutputElement, target: AgentTarget): void {
-  const { agents, troupe } = target;
+  const { agents, troupe, homeward } = target;
   const showConnection = (state: Connection): void => {
     status.textContent =
       state === 'verbunden' ? '' : state === 'verbinde' ? 'verbinde …' : 'getrennt';
@@ -85,21 +101,20 @@ export function runStream(status: HTMLOutputElement, target: AgentTarget): void 
       if (serverNow !== undefined) {
         target.syncClock(serverNow);
       }
+      const shown = list.map((agent) => homeward.view(agent));
       agents.clear();
-      for (const agent of list) {
+      for (const agent of shown) {
         agents.set(agent.id, agent);
       }
-      troupe.replaceAll(list, performance.now());
+      troupe.replaceAll(shown, performance.now());
       target.writeRoster();
     },
     onUpsert(agent): void {
-      agents.set(agent.id, agent);
-      troupe.upsert(agent, performance.now());
+      show(target, agent);
       target.writeRoster();
     },
     onRemove(id): void {
-      agents.delete(id);
-      troupe.remove(id);
+      drop(target, id);
       target.writeRoster();
     },
   });

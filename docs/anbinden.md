@@ -53,17 +53,17 @@ aufhalten — und die Anzeige ist das nie wert.
 
 ## Was gemeldet wird
 
-| Ereignis des Werkzeugs               | Zustand der Figur                                               |
-| ------------------------------------ | --------------------------------------------------------------- |
-| Sitzung beginnt                      | ruht                                                            |
-| Eingabe abgeschickt, Werkzeug fertig | denkt nach                                                      |
-| Werkzeug beginnt                     | arbeitet; die Art ergibt sich aus dem Werkzeugnamen             |
-| Freigabe angefragt                   | wartet auf dich                                                 |
-| Benachrichtigung                     | wartet auf dich — als Schluss gekennzeichnet, nicht als Meldung |
-| Lauf beendet                         | ist fertig                                                      |
-| Lauf gescheitert                     | hat einen Fehler                                                |
-| Unteragent beginnt oder endet        | ein Helfer kommt dazu oder geht                                 |
-| Sitzung endet                        | geht nach Hause                                                 |
+| Ereignis des Werkzeugs               | Zustand der Figur                                                   |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| Sitzung beginnt                      | ruht                                                                |
+| Eingabe abgeschickt, Werkzeug fertig | denkt nach                                                          |
+| Werkzeug beginnt                     | arbeitet; die Art ergibt sich aus dem Werkzeugnamen                 |
+| Freigabe angefragt                   | wartet auf dich                                                     |
+| Benachrichtigung                     | wartet auf dich — als Schluss gekennzeichnet, nicht als Meldung     |
+| Lauf beendet                         | ist fertig                                                          |
+| Lauf gescheitert                     | hat einen Fehler                                                    |
+| Unteragent beginnt oder endet        | ein Helfer kommt zu seinem Auftraggeber oder winkt ihm zum Abschied |
+| Sitzung endet                        | geht nach Hause                                                     |
 
 ## Was nicht gemeldet wird
 

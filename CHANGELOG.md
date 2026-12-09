@@ -1,5 +1,19 @@
 # Änderungen
 
+## Unveröffentlicht
+
+- Helfer (Unteragenten) gehen bei ihrem Auftraggeber in die Lehre: Sie tragen sein Gewand, suchen sich
+  ihren Platz in seiner Nähe, laufen im Gänsemarsch hinterher, wenn er weiterzieht, und winken ihm
+  zum Abschied, bevor sie gehen. Ihr Namensschild nennt nur den Namen.
+- Das Kärtchen erscheint schon, wenn der Zeiger über einer Figur ruht, und bleibt nach einem Klick
+  stehen. Es ist neu gestaltet: Papier, Bildnis der Figur, Zustand, zu wem sie gehört.
+- „Nach Hause schicken“ auf dem Kärtchen: die Figur geht, bis ihr Agent sich wieder meldet. Nur auf
+  dieser Seite, der Agent merkt davon nichts.
+- Schweigende Figuren gehen schon nach fünf statt 45 Minuten (`--forget-after <minuten>`). Wer auf
+  dich wartet, bleibt mindestens 45 Minuten. Kommt ein Agent innerhalb von 45 Minuten wieder, behält
+  seine Figur ihr Alter.
+- 100 neue Weltereignisse, darunter Passanten am Zaun, Boote, drei Eulen und Nachtwunder.
+
 ## 0.4.0
 
 - Wind in Böen: Bäume und Sträucher wiegen sich, Rauch und Blütenblätter ziehen mit.

@@ -421,6 +421,12 @@ describe('Einstellungen', () => {
       'wiese.local',
     ]);
     expect(resolveConfig(['--host', '0.0.0.0'], { COASTLINGS_TOKEN: 'kurz' }).kind).toBe('error');
+    expect(resolveConfig([], {})).toMatchObject({ config: { forgetAfterMinutes: 5 } });
+    expect(resolveConfig(['--forget-after', '20'], {})).toMatchObject({
+      config: { forgetAfterMinutes: 20 },
+    });
+    expect(resolveConfig(['--forget-after', '0'], {}).kind).toBe('error');
+    expect(resolveConfig(['--forget-after', 'bald'], {}).kind).toBe('error');
     const open = resolveConfig(['--host', '0.0.0.0', '--allow-host', 'Coastlings.local'], {
       COASTLINGS_TOKEN: 'ein-langes-kennwort',
       COASTLINGS_ALLOWED_HOSTS: '192.168.1.20, ',

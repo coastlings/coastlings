@@ -18,6 +18,8 @@ export interface Config {
   readonly allowsAnswers: boolean;
   /** Auch Absender von außerhalb des eigenen Netzes bedienen (hinter einem Proxy, über ein VPN). */
   readonly allowsRemote: boolean;
+  /** Nach so vielen Minuten Schweigen geht eine Figur; wer auf den Menschen wartet, bleibt länger. */
+  readonly forgetAfterMinutes: number;
 }
 
 export type ConfigResult =
@@ -27,6 +29,8 @@ export type ConfigResult =
 
 const DEFAULT_PORT = 4180;
 const MIN_TOKEN_LENGTH = 16;
+const DEFAULT_FORGET_MINUTES = 5;
+const MAX_FORGET_MINUTES = 24 * 60;
 
 export const HELP = [
   'Coastlings — zeigt die Arbeit von KI-Agenten als ruhige, gemalte Szene.',
@@ -37,6 +41,8 @@ export const HELP = [
   '  --allow-host <name>    Zusätzlicher Name, unter dem der Server erreichbar ist,',
   '                         z. B. coastlings.local (mehrfach angebbar)',
   '  --demo                 erfundene Agenten vorführen',
+  '  --forget-after <min>   nach so vielen Minuten Schweigen geht eine Figur (Vorgabe 5);',
+  '                         wer auf dich wartet, bleibt mindestens 45 Minuten',
   '  --allow-remote         auch Absender von außerhalb des eigenen Netzes bedienen',
   '                         (Vorgabe: nur der Rechner selbst und das eigene Netz)',
   '  --allow-answers        gekoppelte Geräte dürfen Freigaben erteilen oder ablehnen;',
@@ -53,6 +59,16 @@ function parsePort(value: string | undefined): number | undefined {
   }
   const port = Number(value);
   return Number.isSafeInteger(port) && port >= 1 && port <= 65_535 ? port : undefined;
+}
+
+function parseMinutes(value: string | undefined): number | undefined {
+  if (value === undefined) {
+    return DEFAULT_FORGET_MINUTES;
+  }
+  const minutes = Number(value);
+  return Number.isFinite(minutes) && minutes >= 1 && minutes <= MAX_FORGET_MINUTES
+    ? minutes
+    : undefined;
 }
 
 function listHosts(host: string, extra: readonly string[]): string[] {
@@ -82,6 +98,7 @@ export function resolveConfig(
         host: { type: 'string', default: '127.0.0.1' },
         'allow-host': { type: 'string', multiple: true, default: [] },
         demo: { type: 'boolean', default: false },
+        'forget-after': { type: 'string' },
         'allow-answers': { type: 'boolean', default: false },
         'allow-remote': { type: 'boolean', default: false },
         help: { type: 'boolean', short: 'h', default: false },
@@ -99,6 +116,13 @@ export function resolveConfig(
   const port = parsePort(values.port);
   if (port === undefined) {
     return { kind: 'error', message: 'Der Port muss eine Zahl zwischen 1 und 65535 sein.' };
+  }
+  const forgetAfterMinutes = parseMinutes(values['forget-after']);
+  if (forgetAfterMinutes === undefined) {
+    return {
+      kind: 'error',
+      message: `--forget-after braucht eine Zahl von Minuten zwischen 1 und ${MAX_FORGET_MINUTES}.`,
+    };
   }
   const token = environment['COASTLINGS_TOKEN'];
   const hasToken = token !== undefined && token !== '';
@@ -133,6 +157,7 @@ export function resolveConfig(
       isDemo: values.demo,
       allowsAnswers: values['allow-answers'],
       allowsRemote: values['allow-remote'],
+      forgetAfterMinutes,
     },
   };
 }

@@ -101,8 +101,9 @@ src/web        die Seite: Figuren, Schauplätze, Zeichnen
 Keine Laufzeitabhängigkeiten, keine Datenbank, nichts auf der Platte. Die Schnittstelle steht
 vollständig unter `/v1/openapi.json`. Warum es so gebaut ist, steht
 in [docs/architektur.md](docs/architektur.md); die Vorarbeit in [docs/recherche.md](docs/recherche.md).
-Wer auf dich wartet, trägt ein rotes Ausrufezeichen und steht am Bildrand; ein Klick auf eine Figur
-zeigt, wer sie ist. Freigaben von Claude Code lassen sich von einem gekoppelten Gerät aus beantworten
+Wer auf dich wartet, trägt ein rotes Ausrufezeichen und steht am Bildrand; fährt man über eine Figur,
+zeigt ein Kärtchen, wer sie ist, und bietet an, sie nach Hause zu schicken. Helfer (Unteragenten)
+bleiben bei ihrem Auftraggeber. Wer fünf Minuten schweigt, geht (`--forget-after <minuten>`). Freigaben von Claude Code lassen sich von einem gekoppelten Gerät aus beantworten
 (ausgeschaltet, bis man es einschaltet): [docs/anbinden.md](docs/anbinden.md), Hintergrund in
 [docs/interaktion.md](docs/interaktion.md).
 

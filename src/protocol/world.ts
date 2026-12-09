@@ -31,6 +31,8 @@ export interface WorldOptions {
   readonly restSilenceMs: number;
   /** Nach so langem Schweigen verlässt die Figur die Wiese. */
   readonly forgetAfterMs: number;
+  /** Wer auf den Menschen wartet, bleibt länger: sonst ginge gerade die Figur, die ruft. */
+  readonly waitingForgetAfterMs: number;
   /** `done` wird nach dieser Zeit zu `idle`. */
   readonly doneLingerMs: number;
   /** So lange bleibt ein verabschiedeter Agent sichtbar, damit die Figur hinausgehen kann. */
@@ -42,12 +44,19 @@ export interface WorldOptions {
 const DEFAULT_WORLD_OPTIONS: WorldOptions = {
   busySilenceMs: 3 * 60 * 1000,
   restSilenceMs: 10 * 60 * 1000,
-  forgetAfterMs: 45 * 60 * 1000,
+  forgetAfterMs: 5 * 60 * 1000,
+  waitingForgetAfterMs: 45 * 60 * 1000,
   doneLingerMs: 45 * 1000,
   goneLingerMs: 20 * 1000,
   maxAgents: 40,
   rememberedEventIds: 2000,
 };
+
+/**
+So viele gegangene Agenten behalten ihr Alter, falls sie sich wieder melden, und so lange.
+*/
+const REMEMBERED_AGES = 200;
+const REMEMBER_AGE_MS = 45 * 60 * 1000;
 
 interface Agent {
   id: string;
@@ -85,7 +94,7 @@ function toView(agent: Agent): AgentView {
   };
 }
 
-function create(event: AgentEvent, receivedAt: number): Agent {
+function create(event: AgentEvent, receivedAt: number, firstSeen: number): Agent {
   return {
     id: event.agentId,
     name: event.agentName ?? friendlyName(event.agentId),
@@ -98,7 +107,7 @@ function create(event: AgentEvent, receivedAt: number): Agent {
     certainty: event.certainty,
     since: receivedAt,
     lastSeen: receivedAt,
-    firstSeen: receivedAt,
+    firstSeen,
     asleep: false,
     lastEventTime: event.time,
   };
@@ -128,6 +137,11 @@ function update(agent: Agent, event: AgentEvent, receivedAt: number): void {
 export class WorldStore {
   readonly #agents = new Map<string, Agent>();
   readonly #seenIds = new Set<string>();
+  /**
+  Wann ein gegangener Agent zum ersten Mal gesehen wurde: meldet er sich wieder, kommt seine Figur
+  im alten Alter zurück statt als Kleinkind. Nur im Speicher und nur für die letzten paar.
+  */
+  readonly #firstSeen = new Map<string, { readonly firstSeen: number; readonly until: number }>();
   readonly #options: WorldOptions;
 
   constructor(options: Partial<WorldOptions> = {}) {
@@ -140,10 +154,11 @@ export class WorldStore {
         return undefined;
       }
       this.#agents.delete(agent.id);
+      this.#rememberAge(agent, now);
       return { kind: 'remove', id: agent.id };
     }
     const silence = now - agent.lastSeen;
-    if (silence >= this.#options.forgetAfterMs) {
+    if (silence >= this.#forgetLimit(agent.state)) {
       Object.assign(agent, {
         state: 'gone',
         certainty: 'inferred',
@@ -159,6 +174,21 @@ export class WorldStore {
       return undefined;
     }
     return { kind: 'upsert', agent: toView(agent) };
+  }
+
+  #rememberAge(agent: Agent, now: number): void {
+    this.#firstSeen.delete(agent.id);
+    this.#firstSeen.set(agent.id, { firstSeen: agent.firstSeen, until: now + REMEMBER_AGE_MS });
+    const oldest = this.#firstSeen.keys().next();
+    if (this.#firstSeen.size > REMEMBERED_AGES && oldest.done !== true) {
+      this.#firstSeen.delete(oldest.value);
+    }
+  }
+
+  #forgetLimit(state: AgentState): number {
+    return state === 'waiting' || state === 'blocked'
+      ? Math.max(this.#options.waitingForgetAfterMs, this.#options.forgetAfterMs)
+      : this.#options.forgetAfterMs;
   }
 
   #silenceLimit(state: AgentState): number {
@@ -219,7 +249,13 @@ export class WorldStore {
       if (event.state === 'gone' || this.#agents.size >= this.#options.maxAgents) {
         return [];
       }
-      const created = create(this.#inProject(event), receivedAt);
+      const remembered = this.#firstSeen.get(event.agentId);
+      this.#firstSeen.delete(event.agentId);
+      const firstSeen =
+        remembered !== undefined && receivedAt < remembered.until
+          ? remembered.firstSeen
+          : receivedAt;
+      const created = create(this.#inProject(event), receivedAt, firstSeen);
       this.#agents.set(created.id, created);
       return [{ kind: 'upsert', agent: toView(created) }];
     }

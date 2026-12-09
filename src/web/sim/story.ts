@@ -200,11 +200,17 @@ const HELPER_PLANS: readonly HelperPlan[] = [
   ['runa/helfer-2', 1, 726, 866, 'build', 1506],
 ];
 
+/**
+Unteragenten heißen nach ihrer Art, wie Claude Code sie meldet.
+*/
+const HELPER_KINDS = ['Explore', 'Plan', 'general-purpose'] as const;
+
 function helperOf([id, act, from, until, work, born]: HelperPlan): Shift {
   const parent = id.split('/', 1)[0] ?? 'ada';
+  const number = Number(id.split('-').at(-1) ?? 0);
   return {
     id,
-    name: 'Helfer',
+    name: HELPER_KINDS[number % HELPER_KINDS.length] ?? 'Explore',
     parent,
     ...(PARENTS[parent] ?? { tool: 'claude-code', project: 'BC' }),
     from,

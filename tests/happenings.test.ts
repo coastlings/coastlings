@@ -83,9 +83,9 @@ function record(life: WorldLife, seconds: number): Run[] {
 }
 
 describe('Katalog der Weltereignisse', () => {
-  it('hat genau hundert Einträge mit eindeutigen Kennungen', () => {
-    expect(HAPPENINGS).toHaveLength(100);
-    expect(new Set(HAPPENINGS.map((entry) => entry.id)).size).toBe(100);
+  it('hat genau zweihundert Einträge mit eindeutigen Kennungen', () => {
+    expect(HAPPENINGS).toHaveLength(200);
+    expect(new Set(HAPPENINGS.map((entry) => entry.id)).size).toBe(200);
     for (const entry of HAPPENINGS) {
       expect(entry.id).toMatch(/^[a-z]+(?:-[a-z]+)*$/u);
       expect(entry.title.length).toBeGreaterThan(10);
@@ -96,7 +96,7 @@ describe('Katalog der Weltereignisse', () => {
 
   it('hat für jedes Ereignis eine Zeichnung und keine Zeichnung ohne Ereignis', () => {
     const drawings = new Set(HAPPENINGS.map((entry) => entry.drawing));
-    expect(drawings.size).toBe(100);
+    expect(drawings.size).toBe(200);
     for (const drawing of drawings) {
       expect(HAPPENING_ART[drawing], drawing).toBeDefined();
     }
@@ -197,7 +197,7 @@ describe('Ablauf der Weltereignisse', () => {
     'zeigt in %o eines nach dem anderen, mit Pausen, nur Passendes und ohne frühe Wiederholung',
     (scene, dayTime) => {
       const life = new WorldLife(scene, dayTime, createRandom(7));
-      const runs = record(life, 3600);
+      const runs = record(life, 7200);
       const eligible = new Set(eligibleHappenings(scene, dayTime).map((entry) => entry.id));
       const memory = Math.floor(eligible.size * 0.75);
       expect(runs.length).toBeGreaterThan(eligible.size);

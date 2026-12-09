@@ -48,6 +48,8 @@ function actor(id: string, x: number, y: number, overrides: Partial<Actor> = {})
     wish: null,
     wishUntil: 0,
     pauseUntil: 0,
+    trailing: false,
+    farewell: 'none',
     ...overrides,
   };
 }
@@ -155,5 +157,9 @@ describe('Namensschild', () => {
     expect(labelOf(helper)).toBe('BC general-p');
     expect(labelOf(helper)).toHaveLength(12);
     expect(labelOf(agent({ name: 'Ole', project: 'BC' }))).toBe('BC Ole');
+  });
+
+  it('gibt Helfern kein eigenes Schild; sie stehen beim Auftraggeber', () => {
+    expect(labelOf(agent({ name: 'Explore', project: 'BC', parentId: 'ole' }))).toBe('');
   });
 });

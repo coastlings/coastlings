@@ -277,10 +277,10 @@ export class FigureLayer {
     const feet = Math.round(actor.y) - raiseOf(actor, pose, frame);
     const head = feet - (FIGURE_HEIGHT - 1) + headDrop(pose) + headDropOf(actor.stage, pose);
     this.#drawBubble(actor, x, head, frame);
-    if (!frame.showNames) {
+    const name = labelOf(actor.agent);
+    if (name === '' || !frame.showNames) {
       return;
     }
-    const name = labelOf(actor.agent);
     const width = textWidth(name);
     const left = Math.round(actor.x) - Math.floor(width / 2);
     const baseline = Math.min(Math.round(actor.y) - Math.round(actor.lift) + 3, STAGE_HEIGHT - 7);

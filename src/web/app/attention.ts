@@ -1,15 +1,16 @@
 import type { AgentView } from '../../protocol/world.ts';
 import { STAGE_HEIGHT, STAGE_WIDTH } from '../model/geometry.ts';
-import { describe, displayName, sourceColor, stageWord } from '../render/labels.ts';
+import { displayName } from '../render/labels.ts';
 import type { Stage } from '../render/stage.ts';
-import { actorAt, sinceText, waitingAgents } from '../sim/pick.ts';
+import { actorAt, waitingAgents } from '../sim/pick.ts';
 import type { Actor, Troupe } from '../sim/troupe.ts';
 import type { Answers } from './answers.ts';
+import { createCard } from './card.ts';
 
 /**
 Was die Seite um das Bild herum tut, damit niemand übersehen wird: die Liste
 der Wartenden am Rand, die Zahl im Titel des Fensters und das Kärtchen, das
-beim Klick auf eine Figur sagt, wer das ist.
+sagt, wer eine Figur ist.
 */
 export interface AttentionParts {
   readonly canvas: HTMLCanvasElement;
@@ -25,46 +26,13 @@ export interface AttentionParts {
   Die Uhr des Servers, nach der sich „seit wann“ richtet.
   */
   readonly now: () => number;
+  /**
+  Schickt die Figur nach Hause; der Agent selbst merkt davon nichts.
+  */
+  readonly sendHome: (id: string) => void;
 }
 
 const TITLE = document.title;
-
-function line(text: string, className: string): HTMLParagraphElement {
-  const paragraph = document.createElement('p');
-  paragraph.className = className;
-  paragraph.textContent = text;
-  return paragraph;
-}
-
-function fillCard(card: HTMLElement, actor: Actor, now: number): void {
-  const { agent } = actor;
-  const where = [agent.project, agent.source].filter((part) => part !== null && part !== '');
-  const doing =
-    actor.activity === null
-      ? `${describe(agent)}.`
-      : `${describe(agent)} — die Figur ${actor.activity.title}.`;
-  const meta = [sinceText(agent.since, now), stageWord(actor.stage), ...where].join(' · ');
-  card.replaceChildren(
-    line(displayName(agent), 'card-name'),
-    line(doing, 'card-doing'),
-    line(meta, 'card-meta'),
-  );
-  card.classList.toggle('is-waiting', agent.state === 'waiting');
-  const name = card.firstElementChild;
-  if (name instanceof HTMLElement) {
-    name.style.color = sourceColor(agent.source);
-  }
-}
-
-function placeCard(card: HTMLElement, canvas: HTMLCanvasElement, actor: Actor): void {
-  const box = canvas.getBoundingClientRect();
-  const unit = box.width / STAGE_WIDTH;
-  card.hidden = false;
-  const left = box.left + actor.x * unit - card.offsetWidth / 2;
-  const top = box.top + (actor.y - actor.lift - 48) * unit - card.offsetHeight;
-  card.style.left = `${Math.max(4, Math.min(innerWidth - card.offsetWidth - 4, left))}px`;
-  card.style.top = `${Math.max(4, top)}px`;
-}
 
 function stagePoint(canvas: HTMLCanvasElement, event: MouseEvent): { x: number; y: number } {
   const box = canvas.getBoundingClientRect();
@@ -82,20 +50,11 @@ export interface Attention {
 }
 
 export function watchAttention(parts: AttentionParts, stage: Stage): Attention {
-  const { canvas, alerts, card, troupe, agents, answers, now } = parts;
-  let shownId: string | undefined;
+  const { canvas, alerts, card, troupe, agents, answers, now, sendHome } = parts;
+  const shown = createCard({ card, canvas, stage, troupe, now, sendHome });
 
-  const show = (actor: Actor | undefined): void => {
-    shownId = actor?.id;
-    if (actor === undefined) {
-      card.hidden = true;
-      return;
-    }
-    fillCard(card, actor, now());
-    placeCard(card, canvas, actor);
-  };
   const pick = (actor: Actor | undefined): void => {
-    show(actor);
+    shown.pin(actor);
     if (actor !== undefined && answers.hasAsk(actor.id)) {
       answers.open(actor.agent);
     }
@@ -106,20 +65,18 @@ export function watchAttention(parts: AttentionParts, stage: Stage): Attention {
     pick(actorAt(troupe.actors, stagePoint(canvas, event)));
   });
   canvas.addEventListener('mousemove', (event) => {
-    const isOverFigure = actorAt(troupe.actors, stagePoint(canvas, event)) !== undefined;
-    canvas.classList.toggle('is-pointing', isOverFigure);
+    const actor = actorAt(troupe.actors, stagePoint(canvas, event));
+    canvas.classList.toggle('is-pointing', actor !== undefined);
+    shown.hover(actor);
+  });
+  canvas.addEventListener('mouseleave', () => {
+    shown.hover(undefined);
   });
   addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
-      show(undefined);
+      shown.pin(undefined);
     }
   });
-  // Die Figur läuft weiter; das Kärtchen bleibt bei ihr und verschwindet, wenn sie geht.
-  setInterval(() => {
-    if (shownId !== undefined && stage.scale > 0) {
-      show(find(shownId));
-    }
-  }, 500);
 
   return {
     refresh(): void {
