@@ -7,8 +7,9 @@ Und wer auf dich wartet, kommt nach vorn zum Wegweiser.
 ![Leuchtturm am Tag](docs/bilder/leuchtturm-tag.png)
 
 Die Figuren sind kleine Küstenbewohner, im Code gezeichnet: klare Flächen, wenige Farben.
-Die Welt drumherum ist weich gemalt: warmes Licht, kühle Schatten, Laub und Wolken aus vielen
-kleinen Pinseltupfern.
+Die Welt drumherum ist weich gemalt: warmes Licht, kühle Schatten, geschichtete Haufenwolken,
+fein schattierte Bauten und Laub aus vielen kleinen Pinseltupfern. Bedienleiste, Kärtchen und
+Antwortfenster nehmen denselben ruhigen Ton aus Küstenglas und warmem Papier auf.
 
 **Stand:** 0.4.0. Die Szene läuft, der Server nimmt Meldungen von fünf Agentenwerkzeugen an, und
 Freigaben von Claude Code lassen sich auf Wunsch von einem gekoppelten Gerät aus beantworten; alles
@@ -42,9 +43,9 @@ Ablauf von einer halben Stunde, der durch alle sieben Schauplätze und alle Tage
 von vorn beginnt. Dort sind fast immer alle Lebensalter zugleich zu sehen: Die Figuren kommen als
 Kleinkind zur Welt und altern mit ihrer Sitzung bis ins hohe Alter mit weißem Haar und Gehstock.
 
-| Abend an der Wiese                             | Nacht am Leuchtturm                                       |
-| ---------------------------------------------- | --------------------------------------------------------- |
-| ![Wiese am Abend](docs/bilder/wiese-abend.png) | ![Leuchtturm bei Nacht](docs/bilder/leuchtturm-nacht.png) |
+| Abend an der Wiese                             | Nacht am Leuchtturm                                       | Bergsee am Tag                                 |
+| ---------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------- |
+| ![Wiese am Abend](docs/bilder/wiese-abend.png) | ![Leuchtturm bei Nacht](docs/bilder/leuchtturm-nacht.png) | ![Bergsee am Tag](docs/bilder/bergsee-tag.png) |
 
 ## Agenten anbinden
 

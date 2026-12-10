@@ -3,47 +3,123 @@ import { Painting } from '../gfx/painting.ts';
 import type { Rgb } from '../gfx/surface.ts';
 import { mix, rgb } from '../gfx/surface.ts';
 import type { Blob } from './brush.ts';
-import { paintFoliage } from './brush.ts';
 import type { Theme } from './themes.ts';
 
+interface CloudPuff extends Blob {
+  readonly aspect: number;
+  readonly prominence: number;
+}
+
+function buildCloudPuffs(
+  width: number,
+  base: number,
+  size: number,
+  random: () => number,
+): CloudPuff[] {
+  const puffs: CloudPuff[] = [];
+  const count = 6 + Math.floor(random() * 3);
+  for (let index = 0; index < count; index += 1) {
+    const along = (index + 0.5) / count;
+    const bulge = Math.sin(along * Math.PI);
+    const radius = size * (0.28 + bulge * 0.44 + random() * 0.12);
+    const x = size * 0.72 + along * (width - size * 1.44);
+    const y = base - radius * (0.42 + bulge * 0.56);
+    puffs.push({ x, y, radius, aspect: 1.16 + random() * 0.16, prominence: bulge });
+    if (bulge > 0.45) {
+      puffs.push({
+        x: x + (random() - 0.5) * radius * 0.5,
+        y: y - radius * (0.26 + random() * 0.16),
+        radius: radius * (0.6 + random() * 0.14),
+        aspect: 1.05 + random() * 0.1,
+        prominence: Math.min(1, bulge + 0.25),
+      });
+    }
+  }
+  return puffs;
+}
+
 /**
-Haufenwolken, getupft wie die Bäume: oben hell im Licht, unten im kühlen Schatten, mit flacher Unterseite.
+Haufenwolken wie mit Gouache gemalt: klare, bauschige Umrisse, geschlossene Sonnenseite oben links,
+kühler Schatten unten rechts und sanft auslaufende Unterkante.
 */
 export function buildCloud(theme: Theme, seed: number, size: number, scale: number): Painting {
   const random = createRandom(seed);
   const width = size * 4.4;
   const height = size * 2.3;
   const painting = new Painting(width, height, scale);
-  const base = height - size * 0.5;
-  const blobs: Blob[] = [];
-  const count = 5 + Math.floor(random() * 3);
-  for (let index = 0; index < count; index += 1) {
-    const along = (index + 0.5) / count;
-    // In der Mitte türmt sie sich auf, an den Rändern läuft sie flach aus.
-    const bulge = Math.sin(along * Math.PI);
-    const radius = size * (0.34 + bulge * 0.42 + random() * 0.12);
-    blobs.push({
-      x: size * 0.7 + along * (width - size * 1.4),
-      y: base - radius * (0.5 + bulge * 0.5),
-      radius,
-    });
+  const base = height - size * 0.48;
+  const puffs = buildCloudPuffs(width, base, size, random);
+  const isNight = theme.lamps >= 1;
+  const deep = mix(theme.cloudShade, theme.skyBottom, isNight ? 0.22 : 0.14);
+  const mid = mix(theme.cloudShade, theme.cloud, 0.55);
+  const crest = mix(theme.cloud, rgb('#ffffff'), isNight ? 0.18 : 0.72);
+  const bounce = mix(theme.cloudShade, theme.skyBottom, 0.42);
+
+  // Geschlossene, klar begrenzte Grundform im kühlen Wolkenschatten.
+  for (const puff of puffs) {
+    const rx = puff.radius * puff.aspect;
+    painting.ellipse(
+      puff.x + puff.radius * 0.06,
+      puff.y + puff.radius * 0.1,
+      rx,
+      puff.radius,
+      deep,
+      0.96,
+      0.34,
+    );
   }
-  paintFoliage(painting, {
-    blobs,
-    tones: [
-      mix(theme.cloudShade, theme.skyBottom, 0.2),
-      theme.cloudShade,
-      mix(theme.cloudShade, theme.cloud, 0.55),
+  // Mitteltöne verbinden die Ballen zu einem ruhigen Wolkenkörper.
+  for (const puff of puffs) {
+    const rx = puff.radius * puff.aspect * 0.94;
+    painting.ellipse(
+      puff.x - puff.radius * 0.04,
+      puff.y - puff.radius * 0.05,
+      rx,
+      puff.radius * 0.88,
+      mid,
+      0.86,
+      0.42,
+    );
+  }
+  // Sonnenlicht liegt breit auf den oberen und linken Kuppen, statt einzelne Punkte zu setzen.
+  for (const puff of puffs) {
+    const along = puff.x / Math.max(1, width);
+    const sunFace = Math.max(0.25, 1.05 - along * 0.45);
+    const rx = puff.radius * puff.aspect * 0.88;
+    painting.ellipse(
+      puff.x - puff.radius * 0.12,
+      puff.y - puff.radius * 0.16,
+      rx,
+      puff.radius * 0.78,
       theme.cloud,
-      // Bei Nacht leuchten die Kuppen nur schwach im Mondlicht.
-      mix(theme.cloud, rgb('#ffffff'), theme.lamps >= 1 ? 0.18 : 0.7),
-    ],
-    random,
-    density: 0.7,
-    grain: 2.2,
-  });
-  painting.fadeBelow(base - size * 0.12, size * 0.3);
-  painting.blur(0.35);
+      0.78 * sunFace + 0.16,
+      0.44,
+    );
+    if (puff.prominence > 0.52 && along < 0.76) {
+      painting.ellipse(
+        puff.x - puff.radius * 0.16,
+        puff.y - puff.radius * 0.24,
+        rx * 0.76,
+        puff.radius * 0.56,
+        crest,
+        isNight ? 0.26 : 0.52 * sunFace,
+        0.58,
+      );
+    }
+  }
+  // Weicher Schattenstreifen am flachen Bauch und leichtes Himmelsrücklicht.
+  painting.ellipse(
+    width * 0.54,
+    base - size * 0.06,
+    width * 0.38,
+    size * 0.2,
+    theme.cloudShade,
+    0.42,
+    0.85,
+  );
+  painting.ellipse(width * 0.5, base - size * 0.02, width * 0.34, size * 0.14, bounce, 0.25, 0.9);
+  painting.fadeBelow(base - size * 0.1, size * 0.28);
+  painting.blur(0.2);
   return painting;
 }
 

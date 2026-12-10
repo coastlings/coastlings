@@ -57,51 +57,58 @@ function areaScale(painting: Painting): number {
   return (painting.width * painting.height) / (320 * 180);
 }
 
+function paintStars(painting: Painting, horizon: number): void {
+  const random = createRandom(11);
+  const starTints = [rgb('#f3efd9'), rgb('#d6e4ff'), rgb('#ffe8bf')];
+  for (let index = 0; index < areaScale(painting) * 70; index += 1) {
+    const bright = random();
+    const x = random() * painting.width;
+    const y = random() * (horizon - 10);
+    const tint = starTints[Math.floor(random() * starTints.length)] ?? rgb('#f3efd9');
+    const altitude = 1 - (y / Math.max(1, horizon)) * 0.55;
+    painting.dab(x, y, 0.28 + bright * 0.52, tint, (0.25 + bright * 0.65) * altitude, 0.8);
+    if (bright <= 0.9) {
+      continue;
+    }
+    painting.stroke(x - 1.5, y, x + 1.5, y, 0.26, tint, {
+      alpha: 0.45 * altitude,
+      softness: 0.8,
+    });
+    painting.stroke(x, y - 1.5, x, y + 1.5, 0.26, tint, {
+      alpha: 0.45 * altitude,
+      softness: 0.8,
+    });
+  }
+}
+
 /**
 Der Himmel: weicher Verlauf, Sterne bei Nacht, Sonne oder Mond mit Hof.
 */
 export function paintSkyDome(painting: Painting, theme: Theme, horizon: number): void {
   painting.fill((x, y) => {
     const t = Math.min(1, y / horizon);
-    // Zum Horizont hin heller und dunstiger.
-    return mix(
-      theme.skyTop,
-      theme.skyBottom,
-      t * t * 0.4 + t * 0.6 + (noise(x / 60, y / 30) - 0.5) * 0.05,
-    );
+    const mist = t * t * 0.44 + t * 0.56 + (noise(x / 60, y / 30) - 0.5) * 0.04;
+    return mix(theme.skyTop, theme.skyBottom, Math.max(0, Math.min(1, mist)));
   });
   if (theme.stars) {
-    const random = createRandom(11);
-    for (let index = 0; index < areaScale(painting) * 60; index += 1) {
-      const bright = random();
-      painting.dab(
-        random() * painting.width,
-        random() * (horizon - 10),
-        0.3 + bright * 0.5,
-        rgb('#f3efd9'),
-        0.3 + bright * 0.6,
-        0.8,
-      );
-    }
+    paintStars(painting, horizon);
   }
   const { color, x, y, radius } = theme.orb;
-  painting.dab(x, y, radius * 4.2, color, 0.14, 1);
-  painting.dab(x, y, radius * 2.2, color, 0.3, 1);
-  painting.dab(x, y, radius, color, 1, 0.25);
+  painting.dab(x, y, radius * 5.8, color, theme.id === 'nacht' ? 0.12 : 0.16, 1);
+  painting.dab(x, y, radius * 3.1, color, theme.id === 'nacht' ? 0.24 : 0.34, 1);
+  painting.dab(x, y, radius * 1.45, WHITE, theme.id === 'nacht' ? 0.22 : 0.42, 0.9);
+  painting.dab(x, y, radius, color, 1, 0.22);
   if (theme.id === 'nacht') {
-    painting.dab(
-      x + radius * 0.3,
-      y - radius * 0.2,
-      radius * 0.8,
-      mix(color, theme.skyTop, 0.25),
-      0.8,
-      0.5,
-    );
+    painting.dab(x - radius * 0.18, y + radius * 0.12, radius * 0.35, rgb('#d7d2be'), 0.22, 0.8);
+    painting.dab(x + radius * 0.25, y + radius * 0.28, radius * 0.22, rgb('#c9c4b0'), 0.18, 0.8);
+    painting.dab(x + radius * 0.36, y - radius * 0.2, radius * 0.82, theme.skyTop, 0.52, 0.42);
+  } else {
+    painting.dab(x - radius * 0.12, y - radius * 0.12, radius * 0.65, WHITE, 0.55, 0.85);
   }
 }
 
 /**
-Wasser: Verlauf zum Ufer hin, darauf waagerechte, weiche Lichtstriche.
+Wasser: Verlauf zum Ufer hin, feiner Dunst am Horizont und perspektivisch gestaffelte Wellen.
 */
 export function paintWater(
   painting: Painting,
@@ -111,28 +118,32 @@ export function paintWater(
   seed: number,
 ): void {
   const random = createRandom(seed);
-  painting.rect(0, top, painting.width, bottom - top, theme.waterFar);
-  for (let y = top; y < bottom; y += 0.5) {
-    const t = (y - top) / (bottom - top);
-    painting.rect(0, y, painting.width, 0.6, mix(theme.waterFar, theme.waterNear, Math.sqrt(t)));
-  }
-  // Dunst über dem Horizont.
-  for (let band = 0; band < 6; band += 1) {
-    painting.rect(0, top - 1 + band * 1.6, painting.width, 1.8, theme.skyBottom, 0.3 - band * 0.05);
-  }
-  for (let index = 0; index < areaScale(painting) * 90; index += 1) {
-    const y = top + 3 + random() * (bottom - top - 3);
+  const span = Math.max(1, bottom - top);
+  painting.fill((x, y) => {
+    if (y < top || y >= bottom) {
+      return null;
+    }
+    const t = (y - top) / span;
+    const ripple = (noise(x / (18 + t * 26), y / (3.2 + t * 4.5)) - 0.5) * 0.08;
+    const depth = Math.max(0, Math.min(1, Math.sqrt(t) + ripple));
+    const base = mix(theme.waterFar, theme.waterNear, depth);
+    const horizonMist = Math.exp(-t * 14) * 0.45;
+    return mix(base, theme.skyBottom, horizonMist);
+  });
+  for (let index = 0; index < areaScale(painting) * 110; index += 1) {
+    const t = random();
+    const y = top + 2 + t * (span - 2);
     const x = random() * painting.width;
-    const length = 3 + random() * (4 + (y - top) / 3);
-    const isLit = random() < 0.6;
+    const length = 2.5 + t * 14 + random() * (3 + t * 10);
+    const isLit = random() < 0.58;
     painting.stroke(
       x,
       y,
       x + length,
       y,
-      0.5 + random() * 0.4,
+      0.38 + t * 0.52,
       isLit ? theme.waterGlint : theme.waterNear,
-      { alpha: isLit ? 0.16 : 0.3, softness: 0.7 },
+      { alpha: (isLit ? 0.14 : 0.24) + t * 0.1, softness: 0.75 },
     );
   }
 }
@@ -142,15 +153,18 @@ Die Glitzerbahn unter Sonne oder Mond: viele kurze helle Striche, zum Betrachter
 */
 export function paintGlitter(painting: Painting, theme: Theme, top: number, bottom: number): void {
   const random = createRandom(17);
-  for (let index = 0; index < 260; index += 1) {
+  const span = Math.max(1, bottom - top);
+  for (let index = 0; index < 300; index += 1) {
     const t = random();
-    const y = top + 1 + t * (bottom - top - 1);
-    const spread = 6 + t * 46;
-    const x = theme.orb.x + (random() - 0.5) * 2 * spread * (0.4 + random() * 0.6);
-    const length = 1.5 + t * 5 * random();
-    painting.stroke(x, y, x + length, y, 0.45 + t * 0.5, theme.orb.color, {
-      alpha: 0.5 * (1 - t * 0.5),
-      softness: 0.8,
+    const y = top + 1 + t * (span - 1);
+    const spread = 4 + t * t * 48 + t * 10;
+    const offset = (random() - 0.5) * 2 * spread * (0.35 + random() * 0.65);
+    const x = theme.orb.x + offset;
+    const length = 1.2 + t * 5.8 * (0.4 + random() * 0.6);
+    const center = 1 - Math.min(1, Math.abs(offset) / Math.max(1, spread));
+    painting.stroke(x, y, x + length, y, 0.38 + t * 0.52, theme.orb.color, {
+      alpha: (0.28 + center * 0.36) * (1 - t * 0.4),
+      softness: 0.82,
     });
   }
 }
@@ -598,7 +612,7 @@ export function paintFence(
 }
 
 /**
-Ein Beet mit Pflanzreihen.
+Ein Hochbeet aus Holzbohlen mit lockerer Erde und unregelmäßig wachsenden Kräutern und Gemüse.
 */
 export function paintGardenBed(
   painting: Painting,
@@ -608,18 +622,33 @@ export function paintGardenBed(
   height: number,
 ): void {
   const random = createRandom(Math.round(x * 7 + y));
-  paintShadow(painting, x + width / 2 + 3, y + height + 1, width / 2 + 2, 3);
-  painting.rect(x - 1.5, y - 1.5, width + 3, height + 3, WOOD_DARK);
-  painting.rect(x - 1.5, y - 1.5, width + 3, 1, WOOD_LIGHT);
+  paintShadow(painting, x + width / 2 + 3, y + height + 1.4, width / 2 + 2.5, 3.4);
+  painting.rect(x - 1.8, y - 1.8, width + 3.6, height + 3.6, WOOD_DARK);
+  painting.rect(x - 1.8, y - 1.8, width + 3.6, 1.2, WOOD_LIGHT);
+  painting.rect(x - 1.8, y - 1.8, 1.1, height + 3.6, WOOD, 0.75);
   painting.rect(x, y, width, height, EARTH);
-  for (let row = 3; row < height; row += 4) {
-    painting.rect(x + 1, y + row, width - 2, 0.8, EARTH_LIGHT, 0.7);
-    for (let column = 3; column < width - 2; column += 5) {
-      const cx = x + column + random();
-      painting.dab(cx, y + row - 1.2, 1.5, GRASS_DARK, 0.95, 0.4);
-      painting.dab(cx - 0.4, y + row - 1.7, 0.9, GRASS_LIGHT, 0.9, 0.5);
-      if (random() < 0.35) {
-        painting.dab(cx + 0.6, y + row - 1, 0.6, rgb('#f0553f'), 1, 0.3);
+  // Eckpfosten am Rahmen.
+  for (const px of [x - 2, x + width + 0.4]) {
+    for (const py of [y - 2, y + height + 0.3]) {
+      painting.rect(px, py, 1.7, 1.7, WOOD);
+      painting.rect(px, py, 1.7, 0.55, WOOD_LIGHT);
+    }
+  }
+  for (let row = 3.2; row < height - 0.5; row += 4.2) {
+    painting.stroke(x + 1.2, y + row, x + width - 1.2, y + row, 1, EARTH_LIGHT, {
+      alpha: 0.55,
+      softness: 0.65,
+    });
+    for (let column = 3; column < width - 2; column += 4.8) {
+      const cx = x + column + (random() - 0.5) * 1.4;
+      const cy = y + row - 1 + (random() - 0.5) * 0.7;
+      const size = 1.2 + random() * 0.7;
+      painting.ellipse(cx + 0.4, cy + 0.6, size * 1.1, size * 0.55, GRASS_DEEP, 0.65, 0.6);
+      painting.dab(cx, cy, size, GRASS_DARK, 0.95, 0.42);
+      painting.dab(cx - 0.4, cy - 0.5, size * 0.62, GRASS_LIGHT, 0.9, 0.5);
+      painting.dab(cx - 0.6, cy - 0.8, size * 0.3, GRASS_SUN, 0.7, 0.6);
+      if (random() < 0.32) {
+        painting.dab(cx + 0.5, cy - 0.1, 0.65, rgb('#f0553f'), 1, 0.35);
       }
     }
   }

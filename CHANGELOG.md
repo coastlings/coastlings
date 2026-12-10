@@ -18,6 +18,13 @@
   weich auf, wenn der Lichtkegel herüberstreicht.
 - Die Ferne ist feiner: Dörfer im Dunst mit Fensterlicht am Abend, getupfte Berge und Hügel mit
   Sonnen- und Schattenhängen, Windräder vor dem Strand.
+- Gemalte Welt verfeinert: geschichtete Haufenwolken, organische Sonnenbahnen, sanfter Horizontdunst
+  und perspektivisch gestaffelte Wellen, saubere Mondsichel und funkelnde Sterne; am Bergsee gehen
+  Gipfel, Schattenflanken und Schneegrenze jetzt nahtlos ineinander über. Häuschen, Hütte, Teich,
+  Brunnen, Bänke, Wegweiser, Laternen und Hochbeete sind mit weichen Lichtverläufen neu gemalt.
+- Weboberfläche harmonisiert: Bedienleiste als ruhige Kapsel aus halbtransparentem Küstenglas mit
+  eigenem Kippschalter, plastischer Signal-Chip für Wartende und Antwortfenster aus warmem Papier
+  passend zum Kärtchen.
 
 ## 0.4.0
 

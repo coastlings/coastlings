@@ -102,55 +102,70 @@ export interface Range {
   readonly hazeAtFoot: number;
 }
 
-function dominantPeak(peaks: readonly Peak[], x: number): Peak | undefined {
-  let best: Peak | undefined;
-  let bestY = Infinity;
+function baseRidge(peaks: readonly Peak[], x: number): number {
+  let best = Infinity;
   for (const peak of peaks) {
-    const y = peak.y + Math.abs(x - peak.x) * peak.slope;
-    if (y >= bestY) {
-      continue;
-    }
-    bestY = y;
-    best = peak;
+    best = Math.min(best, peak.y + Math.abs(x - peak.x) * peak.slope);
   }
   return best;
 }
 
 export function ridgeOf(peaks: readonly Peak[], x: number): number {
-  const peak = dominantPeak(peaks, x);
-  if (peak === undefined) {
+  if (peaks.length === 0) {
     return Infinity;
   }
-  const jag = 1.4 * Math.sin(x / 4.7 + peak.x) + 0.8 * Math.sin(x / 1.9) + 2 * softNoise(x / 11, 3);
-  return peak.y + Math.abs(x - peak.x) * peak.slope + jag;
+  const jag = 1.4 * Math.sin(x / 4.7) + 0.8 * Math.sin(x / 1.9 + 1.1) + 2.2 * softNoise(x / 11, 3);
+  return baseRidge(peaks, x) + jag;
+}
+
+function blendPeakFields(
+  peaks: readonly Peak[],
+  x: number,
+  y: number,
+  snowDepth: number,
+  gully: number,
+): { readonly light: number; readonly snowLine: number } {
+  const best = baseRidge(peaks, x);
+  const driftX = x + (softNoise(x / 19, y / 22) - 0.5) * 3.5;
+  const snowSpread =
+    snowDepth * (0.72 + softNoise(x / 8, 4.3) * 0.48) + Math.max(0, gully - 0.52) * snowDepth * 2.1;
+  let weightSum = 0;
+  let lightSum = 0;
+  let snowSum = 0;
+  for (const peak of peaks) {
+    const height = peak.y + Math.abs(driftX - peak.x) * peak.slope;
+    const weight = Math.exp(-Math.max(0, height - best) / 11);
+    const spine = peak.x + (y - peak.y) * 0.2 + (softNoise(y / 10, peak.x * 0.13) - 0.5) * 11;
+    weightSum += weight;
+    lightSum += Math.min(1, Math.max(0, (spine - x) / 6 + 0.5)) * weight;
+    snowSum += (peak.y + snowSpread) * weight;
+  }
+  const safeWeight = Math.max(1e-6, weightSum);
+  return { light: lightSum / safeWeight, snowLine: snowSum / safeWeight };
 }
 
 /**
-Ein Gebirgszug als Farbe je Stelle: Licht von links, Schattenflanke rechts
-vom Grat, Rinnen, in denen der Schnee tiefer herabzieht, unten Dunst.
+Ein Gebirgszug als Farbe je Stelle: Licht von links, weich übergehende Grate ohne senkrechte
+Nähte, Rinnen, in denen der Schnee tiefer herabzieht, und Dunst am Fuß.
 */
 export function rangeShader(range: Range): (x: number, y: number) => Rgb | null {
-  const { colors } = range;
+  const { colors, peaks } = range;
   return (x, y) => {
-    const peak = dominantPeak(range.peaks, x);
-    if (peak === undefined || y > range.base + 2 || y < ridgeOf(range.peaks, x)) {
+    const ridge = ridgeOf(peaks, x);
+    if (peaks.length === 0 || y > range.base + 2 || y < ridge) {
       return null;
     }
-    const spine = peak.x + (y - peak.y) * 0.22 + (softNoise(y / 9, peak.x) - 0.5) * 12;
-    const light = Math.min(1, Math.max(0, (spine - x) / 5 + 0.5));
-    const gully = softNoise(x / 3.1 + y / 6.5, y / 30);
+    const gully = softNoise(x / 3.4 + y / 7, y / 28);
+    const { light, snowLine } = blendPeakFields(peaks, x, y, range.snow, gully);
     let color = mix(colors.shade, colors.lit, light);
-    color = mix(color, colors.shade, Math.max(0, gully - 0.62) * 1.4);
-    color = mix(color, WHITE, (softNoise(x / 5, y / 2.4) - 0.5) * 0.16);
-    const snowLine =
-      peak.y +
-      range.snow * (0.75 + softNoise(x / 7, peak.x) * 0.5) +
-      Math.max(0, gully - 0.55) * range.snow * 2.2;
-    if (y < snowLine) {
+    color = mix(color, colors.shade, Math.max(0, gully - 0.6) * 1.25);
+    color = mix(color, WHITE, (softNoise(x / 5.5, y / 2.6) - 0.5) * 0.14);
+    if (y < snowLine + 2.5) {
       const snow = mix(colors.snowShade, colors.snow, light);
-      color = mix(snow, color, Math.max(0, (y - snowLine + 2.5) / 2.5) * 0.6);
+      const melt = Math.min(1, Math.max(0, (y - snowLine + 2.5) / 5));
+      color = mix(snow, color, melt);
     }
-    const foot = Math.max(0, (y - (range.base - 46)) / 46);
+    const foot = Math.max(0, (y - (range.base - 48)) / 48);
     return mix(color, colors.haze, foot * foot * range.hazeAtFoot);
   };
 }

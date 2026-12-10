@@ -1,7 +1,18 @@
 :root {
-  --ink: #2b1d2a;
+  --ink: #35272b;
   --paper: #fff6e3;
-  --frame: #14101a;
+  --paper-card: #fbf1dc;
+  --paper-edge: #dfc89c;
+  --frame: #0f161f;
+  --glass: rgb(16 32 42 / 74%);
+  --glass-edge: rgb(255 246 227 / 22%);
+  --coastal-shadow: rgb(14 42 52 / 40%);
+  --lantern: #f3c978;
+  --crimson: #c8372b;
+  --pine: #2d7a51;
+  --font-ui: 'Avenir Next', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 }
 
 * {
@@ -18,12 +29,8 @@ body {
 body {
   background: var(--frame);
   color: var(--paper);
-  font:
-    13px/1.4 ui-monospace,
-    'SF Mono',
-    Menlo,
-    Consolas,
-    monospace;
+  font: 13px/1.45 var(--font-ui);
+  -webkit-font-smoothing: antialiased;
 }
 
 main {
@@ -40,27 +47,36 @@ main {
   max-width: 100vw;
   max-height: 100dvh;
   object-fit: contain;
-  background: var(--ink);
+  background: var(--frame);
 }
 
+/* Ruhige, halbtransparente Bedienleiste aus Küstenglas: tritt zurück, bis man sie braucht. */
 #controls {
   position: absolute;
-  top: max(10px, env(safe-area-inset-top));
-  right: max(10px, env(safe-area-inset-right));
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 10px 14px;
   align-items: center;
-  padding: 6px 10px;
-  border: 1px solid rgb(255 246 227 / 22%);
-  border-radius: 3px;
-  background: rgb(20 16 26 / 72%);
-  opacity: 0.35;
-  transition: opacity 0.25s ease;
+  padding: 6px 14px;
+  border: 1px solid var(--glass-edge);
+  border-radius: 999px;
+  background: var(--glass);
+  box-shadow:
+    inset 0 1px 0 rgb(255 246 227 / 14%),
+    0 8px 24px var(--coastal-shadow);
+  backdrop-filter: blur(12px) saturate(1.15);
+  opacity: 0.48;
+  transition:
+    opacity 0.25s ease,
+    border-color 0.2s ease,
+    box-shadow 0.25s ease;
 }
 
 #controls:hover,
 #controls:focus-within {
+  border-color: rgb(255 246 227 / 34%);
   opacity: 1;
 }
 
@@ -68,25 +84,103 @@ main {
   display: flex;
   gap: 6px;
   align-items: center;
+  color: rgb(255 246 227 / 74%);
+  font-size: 12px;
+  letter-spacing: 0.01em;
 }
 
 #controls select {
-  padding: 2px 4px;
-  border: 1px solid rgb(255 246 227 / 35%);
-  border-radius: 2px;
-  background: var(--frame);
-  color: inherit;
-  font: inherit;
+  padding: 3px 24px 3px 10px;
+  border: 1px solid rgb(255 246 227 / 22%);
+  border-radius: 999px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23fff6e3' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+      no-repeat right 9px center / 9px 6px,
+    rgb(255 246 227 / 10%);
+  color: var(--paper);
+  font: 500 12px/1.3 var(--font-ui);
+  cursor: pointer;
+  appearance: none;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+#controls select:hover {
+  border-color: rgb(255 246 227 / 42%);
+  background-color: rgb(255 246 227 / 16%);
+}
+
+#controls select:focus-visible,
+#controls button:focus-visible,
+#controls input[type='checkbox']:focus-visible {
+  outline: 2px solid var(--lantern);
+  outline-offset: 2px;
+}
+
+#controls select option {
+  background: #14242f;
+  color: var(--paper);
+}
+
+#controls label.check {
+  cursor: pointer;
+  user-select: none;
+}
+
+#controls input[type='checkbox'] {
+  position: relative;
+  width: 28px;
+  height: 16px;
+  margin: 0;
+  border: 1px solid rgb(255 246 227 / 28%);
+  border-radius: 999px;
+  background: rgb(255 246 227 / 12%);
+  cursor: pointer;
+  appearance: none;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+#controls input[type='checkbox']::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 30%);
+  transition: transform 0.2s ease;
+}
+
+#controls input[type='checkbox']:checked {
+  border-color: rgb(138 206 168 / 65%);
+  background: #4e9678;
+}
+
+#controls input[type='checkbox']:checked::after {
+  transform: translateX(12px);
 }
 
 #controls button {
-  padding: 3px 10px;
-  border: 1px solid rgb(255 246 227 / 45%);
-  border-radius: 2px;
-  background: var(--frame);
-  color: inherit;
-  font: inherit;
+  padding: 3px 11px;
+  border: 1px solid rgb(255 246 227 / 26%);
+  border-radius: 999px;
+  background: rgb(255 246 227 / 10%);
+  color: var(--paper);
+  font: 500 12px/1.3 var(--font-ui);
   cursor: pointer;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+#controls button:hover {
+  border-color: rgb(255 246 227 / 46%);
+  background: rgb(255 246 227 / 18%);
 }
 
 #controls button[hidden] {
@@ -96,12 +190,19 @@ main {
 /* Ohne Maus gibt es kein Darüberfahren: am Handy bleibt die Leiste gut sichtbar. */
 @media (hover: none) {
   #controls {
-    opacity: 0.85;
+    opacity: 0.88;
   }
 }
 
 #status {
-  color: rgb(255 246 227 / 70%);
+  padding-left: 10px;
+  border-left: 1px solid rgb(255 246 227 / 16%);
+  color: rgb(255 246 227 / 72%);
+  font: 11px/1.3 var(--font-mono);
+}
+
+#status:empty {
+  display: none;
 }
 
 .sr-only {
@@ -114,17 +215,33 @@ main {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #controls {
+  #controls,
+  #controls select,
+  #controls button,
+  #controls input[type='checkbox'],
+  #controls input[type='checkbox']::after {
     transition: none;
   }
 }
 
 @media (width <= 700px) {
   #controls {
-    top: 4px;
-    right: 4px;
-    padding: 3px 6px;
+    top: max(6px, env(safe-area-inset-top));
+    right: max(6px, env(safe-area-inset-right));
+    gap: 6px 10px;
+    padding: 5px 10px;
+    border-radius: 14px;
+  }
+
+  #controls label,
+  #controls select,
+  #controls button {
     font-size: 11px;
+  }
+
+  #status {
+    padding-left: 0;
+    border-left: none;
   }
 }
 
@@ -135,10 +252,10 @@ main {
 /* Wer auf den Menschen wartet, steht hier namentlich — das Einzige auf der Seite, das laut sein darf. */
 #alerts {
   position: absolute;
-  top: max(10px, env(safe-area-inset-top));
-  left: max(10px, env(safe-area-inset-left));
+  top: max(12px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
   display: grid;
-  gap: 6px;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -151,58 +268,76 @@ main {
 
 #alerts button {
   display: flex;
-  gap: 8px;
+  gap: 9px;
   align-items: center;
-  padding: 6px 12px 6px 8px;
-  border: 1px solid #ffb4a8;
+  padding: 7px 14px 7px 8px;
+  border: 1px solid rgb(255 200 188 / 72%);
   border-radius: 999px;
-  background: #c8372b;
+  background: linear-gradient(180deg, #dc4b3b, #b92d22);
   color: #fff;
-  font: inherit;
-  font-weight: 700;
+  font: 600 13px/1.2 var(--font-ui);
+  letter-spacing: 0.01em;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 26%),
+    0 6px 18px rgb(140 28 20 / 42%),
+    0 2px 6px var(--coastal-shadow);
   cursor: pointer;
+  transition: transform 0.15s ease;
   animation: alert-pulse 1.6s ease-in-out infinite;
+}
+
+#alerts button:hover {
+  transform: translateY(-1px);
+}
+
+#alerts button:focus-visible {
+  outline: 2px solid var(--lantern);
+  outline-offset: 2px;
 }
 
 #alerts button::before {
   content: '!';
   display: grid;
   place-items: center;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
-  background: #fff;
-  color: #c8372b;
+  background: #fff9f2;
+  color: var(--crimson);
+  font: 800 13px/1 var(--font-ui);
 }
 
 @keyframes alert-pulse {
   50% {
-    box-shadow: 0 0 0 6px rgb(200 55 43 / 30%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 26%),
+      0 0 0 7px rgb(200 55 43 / 32%),
+      0 6px 18px rgb(140 28 20 / 42%);
   }
 }
 
 /* Das Kärtchen liegt wie ein Zettel aus warmem Papier über der gemalten Welt: Licht von links oben, kühler weicher Schatten. */
 #card {
-  --card-ink: #3a2a2c;
-  --card-paper: #fbf1dc;
-  --card-edge: #e3cfa6;
+  --card-ink: var(--ink);
+  --card-paper: var(--paper-card);
+  --card-edge: var(--paper-edge);
 
   position: fixed;
   z-index: 2;
   width: max-content;
-  min-width: 200px;
-  max-width: 280px;
-  padding: 10px 14px 12px;
+  min-width: 210px;
+  max-width: 290px;
+  padding: 12px 15px 13px;
   border: 1px solid var(--card-edge);
-  border-radius: 10px 12px 9px 11px;
+  border-radius: 12px 14px 11px 13px;
   background:
-    radial-gradient(120% 90% at 12% 8%, rgb(255 252 240 / 90%), transparent 60%),
-    radial-gradient(80% 70% at 95% 100%, rgb(226 205 165 / 45%), transparent 70%), var(--card-paper);
+    radial-gradient(120% 90% at 12% 8%, rgb(255 253 244 / 92%), transparent 60%),
+    radial-gradient(80% 70% at 95% 100%, rgb(224 201 158 / 48%), transparent 70%), var(--card-paper);
   color: var(--card-ink);
   box-shadow:
-    0 1px 0 rgb(255 255 255 / 60%) inset,
-    6px 10px 22px rgb(18 52 60 / 38%),
-    2px 3px 6px rgb(18 52 60 / 25%);
+    0 1px 0 rgb(255 255 255 / 70%) inset,
+    6px 12px 26px rgb(16 48 58 / 40%),
+    2px 4px 8px rgb(16 48 58 / 24%);
   animation: card-in 0.18s ease-out;
 }
 
@@ -230,7 +365,7 @@ main {
 
   box-shadow:
     0 0 0 2px rgb(200 55 43 / 35%),
-    6px 10px 22px rgb(18 52 60 / 38%);
+    6px 12px 26px rgb(16 48 58 / 40%);
 }
 
 #card p {
@@ -239,48 +374,48 @@ main {
 
 .card-head {
   display: flex;
-  gap: 10px;
+  gap: 11px;
   align-items: center;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 
 .card-portrait {
   flex: none;
   padding: 2px 4px 0;
   border-radius: 50% 50% 8px 8px;
-  background: radial-gradient(circle at 50% 35%, #fff8e6, #ecd9b0);
-  box-shadow: inset 0 -2px 4px rgb(18 52 60 / 18%);
+  background: radial-gradient(circle at 50% 35%, #fffaf0, #ead5a8);
+  box-shadow:
+    inset 0 -2px 4px rgb(18 52 60 / 18%),
+    0 1px 2px rgb(255 255 255 / 70%);
   image-rendering: pixelated;
 }
 
 .card-title {
   display: grid;
-  gap: 3px;
+  gap: 4px;
   min-width: 0;
 }
 
 .card-name {
-  font:
-    700 16px/1.15 'Iowan Old Style',
-    'Palatino Linotype',
-    Palatino,
-    Georgia,
-    serif;
+  font: 700 17px/1.15 var(--font-serif);
   letter-spacing: 0.01em;
 }
 
 .card-source {
   justify-self: start;
-  padding: 1px 7px;
+  padding: 1px 8px;
   border-radius: 999px;
-  background: #2b1d2a;
-  font-size: 11px;
+  background: #232c38;
+  font: 600 10.5px/1.4 var(--font-mono);
+  letter-spacing: 0.02em;
 }
 
 .card-doing {
   display: flex;
-  gap: 7px;
+  gap: 8px;
   align-items: baseline;
+  font-size: 13px;
+  line-height: 1.4;
 }
 
 .card-doing::before {
@@ -289,55 +424,58 @@ main {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #8aa38a;
+  background: #6f9e79;
   transform: translateY(-1px);
 }
 
 .card-doing[data-state='working']::before,
 .card-doing[data-state='thinking']::before {
-  background: #e0a040;
+  background: #dc9834;
 }
 
 .card-doing[data-state='waiting']::before,
 .card-doing[data-state='blocked']::before,
 .card-doing[data-state='error']::before {
-  background: #c8372b;
+  background: var(--crimson);
 }
 
 .card-doing[data-state='asleep']::before,
 .card-doing[data-state='gone']::before {
-  background: #9a9aa8;
+  background: #9296a6;
 }
 
 .card-meta {
-  margin-top: 3px;
-  color: rgb(58 42 44 / 65%);
-  font-size: 12px;
+  margin-top: 4px;
+  color: rgb(53 39 43 / 64%);
+  font-size: 11.5px;
 }
 
 .card-kin {
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px dashed rgb(58 42 44 / 22%);
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px dashed rgb(53 39 43 / 22%);
+  font-size: 12.5px;
   font-style: italic;
 }
 
 .card-home {
-  margin-top: 9px;
-  padding: 4px 11px;
-  border: 1px solid rgb(58 42 44 / 35%);
+  margin-top: 10px;
+  padding: 5px 12px;
+  border: 1px solid rgb(53 39 43 / 28%);
   border-radius: 999px;
-  background: transparent;
+  background: rgb(255 252 244 / 55%);
   color: inherit;
-  font: inherit;
-  font-size: 12px;
+  font: 500 12px/1.2 var(--font-ui);
   cursor: pointer;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease;
 }
 
 .card-home:hover,
 .card-home:focus-visible {
   border-color: #3d6f6a;
-  background: rgb(61 111 106 / 12%);
+  background: rgb(61 111 106 / 14%);
 }
 
 .card-home::before {
@@ -358,83 +496,126 @@ main {
   }
 }
 
-/* Das Fenster zum Antworten: der einzige Ort, an dem die Seite etwas bewirkt. */
+/* Das Fenster zum Antworten: der einzige Ort, an dem die Seite etwas bewirkt — wie ein Brief aus warmem Papier. */
 #answer {
-  max-width: min(640px, 92vw);
+  max-width: min(620px, 92vw);
   /* Das Fenster rollt als Ganzes: die Knöpfe stehen hinter dem vollständigen Text, nie daneben. */
   max-height: 92dvh;
   overflow: auto;
-  padding: 16px 18px;
-  border: 1px solid #ff8a7a;
-  border-radius: 8px;
-  background: #14101a;
-  color: var(--paper);
-  font: inherit;
+  padding: 20px 22px 18px;
+  border: 1px solid var(--paper-edge);
+  border-top: 3px solid var(--crimson);
+  border-radius: 14px;
+  background:
+    radial-gradient(120% 80% at 10% 6%, rgb(255 253 245 / 92%), transparent 58%),
+    radial-gradient(80% 70% at 96% 100%, rgb(224 201 158 / 45%), transparent 70%), var(--paper-card);
+  color: var(--ink);
+  font: 13.5px/1.5 var(--font-ui);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 72%) inset,
+    0 20px 50px rgb(10 26 36 / 52%),
+    0 4px 12px rgb(10 26 36 / 28%);
 }
 
 #answer::backdrop {
-  background: rgb(10 8 14 / 70%);
+  background: rgb(11 22 30 / 62%);
+  backdrop-filter: blur(5px);
 }
 
 #answer h2 {
-  margin: 0 0 10px;
-  font-size: 15px;
+  margin: 0 0 12px;
+  color: var(--ink);
+  font: 700 18px/1.25 var(--font-serif);
 }
 
 #answer pre {
-  margin: 0 0 10px;
-  padding: 10px;
+  margin: 0 0 12px;
+  padding: 12px 14px;
   /* Immer von links nach rechts, in der Reihenfolge, in der es ausgeführt würde. */
   direction: ltr;
   unicode-bidi: bidi-override;
-  border-radius: 4px;
-  background: #0b090f;
+  border: 1px solid rgb(16 32 42 / 24%);
+  border-radius: 8px;
+  background: #14222d;
+  color: var(--paper);
+  font: 12.5px/1.5 var(--font-mono);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  box-shadow: inset 0 2px 6px rgb(0 0 0 / 28%);
 }
 
 #answer p {
-  margin: 0 0 10px;
+  margin: 0 0 12px;
 }
 
 #answer .hint {
-  color: rgb(255 246 227 / 65%);
+  color: rgb(53 39 43 / 68%);
+  font-size: 12px;
 }
 
 #answer input {
-  width: 9em;
-  margin: 0 8px 10px 0;
-  padding: 6px 8px;
-  border: 1px solid rgb(255 246 227 / 40%);
-  border-radius: 4px;
-  background: #0b090f;
-  color: inherit;
-  font: inherit;
-  font-size: 18px;
+  width: 9.5em;
+  margin: 0 10px 12px 0;
+  padding: 7px 12px;
+  border: 1px solid rgb(53 39 43 / 32%);
+  border-radius: 8px;
+  background: #fffcf4;
+  color: var(--ink);
+  font: 600 18px/1.2 var(--font-mono);
   letter-spacing: 0.2em;
 }
 
+#answer input:focus-visible {
+  border-color: #3d6f6a;
+  outline: 2px solid rgb(61 111 106 / 30%);
+  outline-offset: 1px;
+}
+
 #answer button {
-  margin: 0 8px 0 0;
-  padding: 7px 14px;
-  border: 1px solid rgb(255 246 227 / 35%);
-  border-radius: 4px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
+  margin: 4px 8px 4px 0;
+  padding: 8px 16px;
+  border: 1px solid rgb(53 39 43 / 26%);
+  border-radius: 999px;
+  background: rgb(255 252 244 / 70%);
+  color: var(--ink);
+  font: 600 13px/1.2 var(--font-ui);
   cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.12s ease;
+}
+
+#answer button:hover {
+  border-color: rgb(53 39 43 / 45%);
+  background: rgb(53 39 43 / 8%);
+}
+
+#answer button:focus-visible {
+  outline: 2px solid #3d6f6a;
+  outline-offset: 2px;
 }
 
 #answer button.allow {
-  border-color: #6fbf8a;
-  background: #2f7d4f;
+  border-color: #266a45;
+  background: linear-gradient(180deg, #368b5e, var(--pine));
   color: #fff;
+  box-shadow: 0 2px 8px rgb(45 122 81 / 32%);
+}
+
+#answer button.allow:hover {
+  background: linear-gradient(180deg, #3d9868, #308256);
 }
 
 #answer button.deny {
-  border-color: #ff8a7a;
-  background: #c8372b;
+  border-color: #a92a20;
+  background: linear-gradient(180deg, #da4838, var(--crimson));
   color: #fff;
+  box-shadow: 0 2px 8px rgb(200 55 43 / 30%);
+}
+
+#answer button.deny:hover {
+  background: linear-gradient(180deg, #e15343, #cf3c30);
 }
 
 /* Füllt die Bühne den Bildschirm, ragt sie oben hinaus; unten schließt sie bündig ab. */
@@ -461,14 +642,17 @@ main {
   display: block;
   width: 100%;
   margin: 0 0 8px;
-  padding: 9px 14px;
-  border-color: #f6a35c;
+  padding: 10px 15px;
+  border-color: rgb(208 108 64 / 45%);
+  border-radius: 10px;
+  background: rgb(255 252 244 / 78%);
   text-align: left;
 }
 
 #answer button.choice:hover,
 #answer button.choice:focus-visible {
-  background: rgb(246 163 92 / 18%);
+  border-color: #d06c40;
+  background: rgb(240 154 92 / 18%);
 }
 
 /* In der Vorschau soll man die Auswahl sofort finden: deutlich, solange sich etwas rührt; danach gehört das Bild sich selbst. */

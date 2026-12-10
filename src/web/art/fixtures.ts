@@ -28,22 +28,33 @@ const STONE_DARK = rgb('#5f6880');
 const STONE_LIGHT = rgb('#c9cfd8');
 
 /**
-Eine Holzbank, auf der drei Figuren Platz haben.
+Eine Holzbank, auf der drei Figuren Platz haben: abgerundete Latten mit warmem Licht obenauf.
 */
 function bench(scale: number): Painting {
   const p = new Painting(46, 20, scale);
-  p.rect(3, 2, 2, 17, WOOD_DARK);
-  p.rect(41, 2, 2, 17, WOOD_DARK);
+  const iron = rgb('#3a3542');
+  const ironLight = rgb('#625b6e');
+  p.rect(3, 2, 2.2, 17, iron);
+  p.rect(3, 2, 0.7, 17, ironLight, 0.6);
+  p.rect(40.8, 2, 2.2, 17, iron);
+  p.rect(40.8, 2, 0.7, 17, ironLight, 0.5);
   for (const y of [3, 7]) {
     p.rect(1, y, 44, 3, WOOD);
+    p.rect(1, y, 16, 3, WOOD_LIGHT, 0.25);
+    p.rect(30, y, 15, 3, rgb('#3b3f6b'), 0.14);
     p.rect(1, y, 44, 0.8, WOOD_LIGHT);
-    p.rect(1, y + 2.4, 44, 0.6, WOOD_DARK, 0.5);
+    p.rect(1, y + 2.3, 44, 0.7, WOOD_DARK, 0.55);
   }
-  p.rect(0, 11, 46, 3.4, WOOD_LIGHT);
-  p.rect(0, 13.4, 46, 1.6, WOOD);
-  p.rect(0, 11, 46, 0.7, rgb('#f0c98c'));
-  p.rect(4, 15, 2, 5, WOOD_DARK);
-  p.rect(40, 15, 2, 5, WOOD_DARK);
+  p.rect(0, 11, 46, 3.6, WOOD_LIGHT);
+  p.rect(28, 11, 18, 3.6, WOOD, 0.35);
+  p.rect(0, 13.6, 46, 1.4, WOOD_DARK, 0.65);
+  p.rect(0, 11, 46, 0.75, rgb('#f4d29a'));
+  for (const x of [4.2, 41.8]) {
+    p.dab(x, 4.5, 0.5, iron);
+    p.dab(x, 8.5, 0.5, iron);
+  }
+  p.rect(4, 15, 2.2, 5, iron);
+  p.rect(39.8, 15, 2.2, 5, iron);
   return p;
 }
 
@@ -178,13 +189,16 @@ function bush(scale: number): Painting {
 }
 
 /**
-Ein gemauerter Brunnen mit Schindeldach und Eimer.
+Ein gemauerter Brunnen mit rund schattiertem Steinkranz, Schindeldach und Holzeimer.
 */
 function well(scale: number): Painting {
   const p = new Painting(34, 44, scale);
   const random = createRandom(51);
-  p.rect(5, 12, 1.8, 22, WOOD_DARK);
-  p.rect(27, 12, 1.8, 22, WOOD_DARK);
+  const cool = rgb('#3b3f6b');
+  const sunlit = rgb('#fff3d6');
+  p.rect(5, 12, 2, 21, WOOD_DARK);
+  p.rect(5, 12, 0.7, 21, WOOD_LIGHT, 0.65);
+  p.rect(27, 12, 2, 21, WOOD_DARK);
   p.poly(
     [
       [1, 14],
@@ -194,37 +208,61 @@ function well(scale: number): Painting {
     ],
     RUST,
   );
-  p.poly(
-    [
-      [19, 14],
-      [33, 14],
-      [24, 2],
-      [18, 2],
-    ],
-    rgb('#8c4739'),
-    0.7,
-  );
+  for (let band = 0; band < 5; band += 1) {
+    const shift = band * 2.2;
+    p.poly(
+      [
+        [15 + shift, 14],
+        [33, 14],
+        [24, 2],
+        [14 + shift * 0.7, 2],
+      ],
+      rgb('#8c4739'),
+      0.15,
+    );
+  }
   for (let row = 0; row < 4; row += 1) {
     p.stroke(3 + row * 2.2, 12 - row * 3, 31 - row * 2.2, 12 - row * 3, 0.5, rgb('#f09a5c'), {
-      alpha: 0.5,
+      alpha: 0.48,
       softness: 0.6,
     });
   }
-  p.rect(6, 16, 22, 1.2, WOOD);
-  p.stroke(17, 17, 17, 25, 0.5, rgb('#d8cba8'));
-  p.rect(15, 25, 4, 4, WOOD);
-  p.rect(15, 25, 4, 1, WOOD_LIGHT);
+  p.stroke(10, 2, 24, 2, 1, sunlit, { alpha: 0.35, softness: 0.6 });
+  p.rect(6, 16, 22, 1.6, WOOD);
+  p.rect(6, 16, 22, 0.55, WOOD_LIGHT);
+  p.stroke(28, 16.6, 30.5, 18.8, 0.7, WOOD_DARK);
+  p.stroke(17, 17.4, 17, 25, 0.55, rgb('#d8cba8'));
+  p.rect(14.8, 24.8, 4.4, 4.4, WOOD);
+  p.rect(14.8, 24.8, 1.5, 4.4, WOOD_LIGHT, 0.5);
+  p.rect(14.8, 26.2, 4.4, 0.5, SLATE, 0.7);
+  p.rect(14.8, 28, 4.4, 0.5, SLATE, 0.7);
   p.ellipse(17, 42, 15, 2.4, STONE_DARK, 1, 0.3);
-  p.rect(3, 31, 28, 11, rgb('#77727c'));
+  // Rund schattierter Brunnenschaft.
+  for (let step = 0; step < 28; step += 1) {
+    const across = (step / 27) * 2 - 1;
+    const gleam = Math.exp(-(((across + 0.4) / 0.32) ** 2)) * 0.25;
+    const base = mix(rgb('#88828a'), sunlit, gleam);
+    const shaded = mix(base, cool, Math.max(0, across) ** 1.4 * 0.42);
+    p.rect(3 + step, 31, 1.15, 11, shaded);
+  }
   for (let row = 0; row < 4; row += 1) {
-    for (let x = 3 + (row % 2) * 2; x < 31; x += 4.6) {
-      const tone = random();
-      p.ellipse(x + 2, 32.6 + row * 2.8, 2, 1.2, rgb(tone < 0.5 ? '#b3ada4' : '#cfc7b9'), 1, 0.25);
+    for (let x = 3.2 + (row % 2) * 2.2; x < 30.5; x += 4.5) {
+      const across = (x - 17) / 14;
+      const tone = mix(
+        rgb(random() < 0.5 ? '#b9b2a8' : '#d5cdb9'),
+        cool,
+        Math.max(0, across) * 0.36,
+      );
+      p.ellipse(x + 1.8, 32.5 + row * 2.75, 1.95, 1.15, tone, 0.92, 0.3);
+      if (across < 0.3) {
+        p.ellipse(x + 1.3, 32 + row * 2.75, 0.9, 0.35, sunlit, 0.3, 0.7);
+      }
     }
   }
-  p.ellipse(17, 31, 14, 2.6, rgb('#cfc7b9'), 1, 0.2);
-  p.ellipse(17, 31, 11, 1.7, rgb('#1f3a4a'), 1, 0.3);
-  p.rect(23, 31, 8, 11, rgb('#3b3f6b'), 0.25);
+  p.ellipse(17, 31, 14.3, 2.7, rgb('#cfc7b9'), 1, 0.2);
+  p.ellipse(14.2, 30.6, 8.5, 1.4, sunlit, 0.3, 0.7);
+  p.ellipse(17, 31, 11, 1.7, rgb('#183344'), 1, 0.3);
+  p.ellipse(15, 31.3, 4.5, 0.6, rgb('#5ca8be'), 0.25, 0.8);
   return p;
 }
 
@@ -233,8 +271,9 @@ Der Wegweiser vorn: hier stellen sich Figuren hin, die auf dich warten.
 */
 function sign(scale: number): Painting {
   const p = new Painting(24, 28, scale);
-  p.rect(10.5, 5, 2.2, 23, WOOD_DARK);
-  p.rect(10.5, 5, 0.8, 23, WOOD_LIGHT, 0.7);
+  p.rect(10.4, 4.6, 2.4, 23.4, WOOD_DARK);
+  p.rect(10.4, 4.6, 0.9, 23.4, WOOD_LIGHT, 0.7);
+  p.ellipse(11.6, 4.6, 1.5, 0.8, WOOD, 1, 0.3);
   p.poly(
     [
       [1, 3],
@@ -245,9 +284,12 @@ function sign(scale: number): Painting {
     ],
     WOOD,
   );
-  p.rect(1, 3, 18, 0.8, WOOD_LIGHT);
-  p.rect(4, 5, 11, 0.7, WOOD_DARK, 0.8);
-  p.rect(4, 6.8, 7, 0.7, WOOD_DARK, 0.8);
+  p.rect(1, 3, 18, 0.9, rgb('#e8ba78'));
+  p.rect(1, 8.2, 18, 0.8, WOOD_DARK, 0.45);
+  p.rect(4, 5, 11, 0.7, WOOD_DARK, 0.75);
+  p.rect(4, 6.8, 7, 0.7, WOOD_DARK, 0.75);
+  p.dab(11.6, 6, 0.45, SLATE);
+  p.rect(10.4, 9.2, 2.4, 1.4, rgb('#3b3f6b'), 0.3);
   p.poly(
     [
       [22, 13],
@@ -258,7 +300,10 @@ function sign(scale: number): Painting {
     ],
     WOOD_LIGHT,
   );
-  p.rect(8, 15.6, 10, 0.7, WOOD_DARK, 0.8);
+  p.rect(5, 13, 17, 0.85, rgb('#f4d29a'));
+  p.rect(5, 18.2, 17, 0.8, WOOD_DARK, 0.4);
+  p.rect(8, 15.6, 10, 0.7, WOOD_DARK, 0.75);
+  p.dab(11.6, 16, 0.45, SLATE);
   return p;
 }
 
@@ -284,16 +329,23 @@ function rock(scale: number): Painting {
 
 function lantern(scale: number): Painting {
   const p = new Painting(11, 36, scale);
-  p.rect(5, 10, 1.2, 24, SLATE);
-  p.ellipse(5.6, 34.4, 3.4, 1.2, SLATE, 1, 0.3);
-  p.rect(2.6, 2.4, 6, 7.6, SLATE);
-  p.rect(3.6, 3.4, 4, 5.6, LAMP);
-  p.rect(1.6, 1.4, 8, 1.2, SLATE);
+  const ironLight = rgb('#56658a');
+  p.rect(4.9, 10, 1.4, 24, SLATE);
+  p.rect(4.9, 10, 0.45, 24, ironLight, 0.65);
+  p.ellipse(5.6, 34.4, 3.6, 1.3, SLATE, 1, 0.3);
+  p.ellipse(5.1, 34, 1.8, 0.55, ironLight, 0.5, 0.6);
+  p.rect(3.8, 10, 3.6, 1, SLATE);
+  p.rect(2.6, 2.6, 6, 7.4, SLATE);
+  p.rect(3.5, 3.4, 4.2, 5.8, LAMP);
+  p.dab(5.6, 6.2, 1.8, WHITE, 0.6, 0.9);
+  p.rect(5.45, 3.4, 0.35, 5.8, SLATE, 0.45);
+  p.rect(1.6, 1.6, 8, 1.2, SLATE);
+  p.rect(2, 1.6, 4, 0.4, ironLight, 0.55);
   p.poly(
     [
-      [3.6, 1.4],
-      [5.6, 0],
-      [7.6, 1.4],
+      [3.2, 1.6],
+      [5.6, 0.1],
+      [8, 1.6],
     ],
     SLATE,
   );

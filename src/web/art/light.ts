@@ -32,21 +32,32 @@ export function buildLight(theme: Theme, width: number, height: number, scale: n
     1,
   );
   painting.ellipse(width * 0.02, height * 1.05, width * 0.4, height * 0.4, cool, 0.1, 1);
-  // Lichtbahnen: schräg von links oben, breit und sehr zart.
-  const shafts = isNight ? 2 : 5;
-  for (let shaft = 0; shaft < shafts; shaft += 1) {
-    const startX = width * (0.02 + shaft * 0.17);
-    const lean = width * 0.2;
-    const reach = height * (0.72 + (shaft % 2) * 0.2);
-    for (let step = 0; step < 60; step += 1) {
-      const t = step / 60;
+  // Lichtbahnen: organisch verteilt, unterschiedlich breit und sanft auslaufend.
+  const specs: readonly (readonly [number, number, number, number])[] = isNight
+    ? [
+        [0.08, 0.026, 0.68, 0.01],
+        [0.44, 0.02, 0.56, 0.008],
+      ]
+    : [
+        [0.03, 0.034, 0.86, 0.017],
+        [0.24, 0.022, 0.72, 0.013],
+        [0.52, 0.03, 0.66, 0.012],
+        [0.74, 0.018, 0.54, 0.009],
+      ];
+  for (const [startFraction, spread, reachFraction, strength] of specs) {
+    const startX = width * startFraction;
+    const lean = width * 0.22;
+    const reach = height * reachFraction;
+    for (let step = 0; step < 72; step += 1) {
+      const t = step / 72;
+      const fade = Math.sin(Math.min(1, t * 1.15) * Math.PI * 0.5) * (1 - t) * (1 - t * 0.35);
       painting.ellipse(
         startX + lean * t,
         reach * t,
-        width * (0.018 + t * 0.03),
-        height * 0.05,
+        width * (spread + t * 0.036),
+        height * 0.055,
         warm,
-        (isNight ? 0.012 : 0.022) * (1 - t * 0.8),
+        strength * fade,
         1,
       );
     }
